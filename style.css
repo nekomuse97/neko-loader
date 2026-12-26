@@ -1,1 +1,29 @@
-/* neko 加载器插件：样式内联主题变量，此文件占位 */
+/* neko 加载器插件 v1.1：横排守卫 + 汇文明朝体 + 字号跟酒馆。
+   关键样式 index.js 也会注入一份（自更新只拉 index.js 时不丢），此文件与之保持一致。 */
+#neko-loader-panel, #neko-loader-toast, #neko-loader-badge, #neko-loader-settings {
+  font-family: "汇文明朝体", "HuiWen MingChao", "Huiwen Mingchao", var(--mainFontFamily, serif), serif !important;
+  font-size: var(--mainFontSize, 15px) !important;
+  line-height: 1.5;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  direction: ltr;
+}
+#neko-loader-panel *, #neko-loader-toast *, #neko-loader-settings * {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  direction: ltr;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+#neko-loader-panel .neko-loader-card { width: min(560px, 100%) !important; max-width: 560px !important; min-width: min(300px, 100%); }
+#neko-loader-panel .neko-loader-row { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; gap: 8px; width: 100%; }
+#neko-loader-panel .neko-loader-script { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 8px; flex: 1 1 210px; min-width: 0; padding: 6px 0; white-space: normal; word-break: normal; overflow-wrap: anywhere; cursor: pointer; }
+#neko-loader-panel .neko-loader-script input[type=checkbox] { flex: 0 0 auto; width: auto; margin: 0; }
+#neko-loader-panel .neko-loader-script b { flex: 0 0 auto; white-space: nowrap; }
+#neko-loader-panel button, #neko-loader-toast button { white-space: nowrap; flex: 1 1 118px; min-width: 0; min-height: 40px; cursor: pointer; }
+#neko-loader-panel input[type=password] { width: 100%; }
+#neko-loader-badge { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; width: auto; max-width: calc(100vw - 20px); }
+#neko-loader-toast { white-space: normal; word-break: normal; overflow-wrap: anywhere; text-align: left; }
+#neko-loader-panel .neko-loader-plugin { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; width: 100%; }
+#neko-loader-panel .neko-loader-plugin > span { min-width: 0; overflow-wrap: anywhere; }
+#neko-loader-panel .neko-loader-plugin button { flex: 0 0 auto; }
