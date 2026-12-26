@@ -1,0 +1,12 @@
+{
+  "display_name": "neko 加载器",
+  "loading_order": 5,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "nekomuse97",
+  "version": "1.0.0",
+  "homePage": "https://github.com/nekomuse97/neko-loader",
+  "description": "neko 脚本/插件加载器：热更新脚本、手动拉新插件一键安装、token 服务器同步跨设备。后续脚本/插件都走这里。"
+}
