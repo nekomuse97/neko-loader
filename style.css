@@ -33,3 +33,6 @@
 .neko-loader-section{border:1px solid var(--SmartThemeBorderColor,#555);border-radius:10px;margin:10px 0;overflow:hidden}
 .neko-loader-section>h4{margin:0;padding:8px 12px;background:color-mix(in srgb,var(--SmartThemeQuoteColor,#e8912d) 18%,transparent);color:var(--SmartThemeBodyColor)}
 .neko-loader-section>div{padding:10px 12px}
+#neko-loader-panel,#neko-loader-panel *{user-select:none!important;-webkit-user-select:none!important}
+#neko-loader-panel input,#neko-loader-panel textarea{user-select:text!important;-webkit-user-select:text!important}
+#toast-container{z-index:2147483647!important;top:64px!important}
