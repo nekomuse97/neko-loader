@@ -9,7 +9,7 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6';
+  const LOADER_VER = '插件v1.6.1';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -186,13 +186,14 @@
       try { const r = JSON.parse(store.getItem(RESULT_KEY) || 'null'); if (r) { ok = r.ok; manifest = r.manifest || ''; } } catch (e) {}
       if (updateAvailable) el.textContent = '● 热更新有新版 ' + updateAvailable + '，点立即更新';
       else if (ok === true) el.textContent = '● 热更新 ' + (manifest || '已拉取');
+      else if (ok === 'notoken') el.textContent = '○ 热更新未填 token，点开填一次';
       else if (ok === false) el.textContent = '● 热更新失败，点开看';
       else el.textContent = '○ 热更新';
     } catch (e) {}
   }
   // 上次拉取结果常驻本地：不在电脑前错过 toast，关面板再开还能看到成败/时间/清单版
   function recordResult(ok, detail, manifestUpdated) {
-    const r = { ok: !!ok, detail: String(detail || ''), manifest: manifestUpdated || '', at: Date.now() };
+    const r = { ok: ok === 'notoken' ? 'notoken' : !!ok, detail: String(detail || ''), manifest: manifestUpdated || '', at: Date.now() };
     try { store.setItem(RESULT_KEY, JSON.stringify(r)); } catch (e) {}
     renderStatusBadge();
     return r;
@@ -710,7 +711,7 @@
   async function autoCheck(reason) {
     if (autoChecking) return;
     if (!cfg.token && !store.getItem('neko_loader_mock_base')) {
-      recordResult(false, '未填 token，后台查新跳过（点热更新填一次）', currentPack?.manifest?.updated || '');
+      recordResult('notoken', '未填 token，后台查新跳过（点热更新填一次）', currentPack?.manifest?.updated || '');
       return;
     }
     autoChecking = true;
