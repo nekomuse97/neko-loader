@@ -1,4 +1,5 @@
-/* neko 加载器插件 v1.2：横排守卫 + 汇文明朝体字体名 + 字号跟酒馆。
+@import url('./fonts/huiwen-font.css');
+/* neko 加载器插件 v1.3：横排守卫 + 汇文明朝体字体名 + 字号跟酒馆。
    关键样式 index.js 也会注入一份（自更新只拉 index.js 时不丢），此文件与之保持一致。 */
 #neko-loader-panel, #neko-loader-toast, #neko-loader-badge, #neko-loader-settings {
   font-family: "汇文明朝体", "HuiWenMingChao", "HuiWen MingChao", "Huiwen Mingchao", "汇文 明朝体", var(--mainFontFamily, serif), serif !important;
