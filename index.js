@@ -9,7 +9,7 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6.1';
+  const LOADER_VER = '插件v1.6.2';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -17,6 +17,10 @@
   const RESULT_KEY = 'neko_loader_last_result_v1';
   const host = window;
   const doc = host.document;
+  // 原生定时器留一份：子脚本资源追踪会清 tracked timeout，加载器自己的 toast 超时不能被误清成永久方块。
+  if (!host.__nekoNativeSetTimeout) { host.__nekoNativeSetTimeout = host.setTimeout.bind(host); host.__nekoNativeClearTimeout = host.clearTimeout.bind(host); }
+  const nativeSetTimeout = host.__nekoNativeSetTimeout;
+  const nativeClearTimeout = host.__nekoNativeClearTimeout;
   const store = (() => { try { return host.localStorage; } catch (e) { return localStorage; } })();
   const cfg = (() => { try { return JSON.parse(store.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; } })();
   cfg.disabled = Array.isArray(cfg.disabled) ? cfg.disabled : [];
@@ -144,26 +148,40 @@
     catch (e) { throw new Error(e && e.name === 'AbortError' ? '请求超时（' + Math.round(ms/1000) + '秒）' : (e.message || String(e))); }
     finally { clearTimeout(t); }
   }
+  // 旧版残留的通知方块（成功提示没绑点击、超时又被清）新版加载时先清掉，不让它继续挡屏。
+  try { doc.getElementById('neko-loader-toast-queue')?.remove(); } catch (e) {}
   function toast(msg, type) {
     if (!appReady) { whenAppReady(() => toast(msg, type)); return; }
     try {
       ensureStyle();
       let queue = doc.getElementById('neko-loader-toast-queue');
       if (!queue) { queue = doc.createElement('div'); queue.id = 'neko-loader-toast-queue';
-        queue.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;gap:8px;align-items:center;max-width:min(92vw,460px);pointer-events:none';
+        // popover 进浏览器顶层：酒馆弹窗（dialog/top layer）盖不住通知，点得到也关得掉；不支持 popover 的环境回退普通 fixed+z-index。
+        queue.setAttribute('popover', 'manual');
+        queue.style.cssText = 'position:fixed;inset:auto;top:12px;left:50%;transform:translateX(-50%);margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483647;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(92vw,460px);max-width:min(92vw,460px);pointer-events:none';
         doc.body.appendChild(queue); }
+      try { if (queue.showPopover && !queue.matches(':popover-open')) queue.showPopover(); } catch (e) {}
       const el = doc.createElement('div');
       el.className = 'neko-loader-toast-item';
       const fail = type === 'error';
-      el.style.cssText = 'pointer-events:auto;width:100%;padding:10px 14px;border-radius:4px;box-sizing:border-box;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);border:1px solid ' + (fail ? '#e05252' : 'hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%)') + ';box-shadow:0 0 6px rgba(0,0,0,.45);line-height:1.5';
-      el.textContent = '热更新加载器 ' + LOADER_VER + '：' + msg;
-      if (fail) { // 失败常驻到手动关，人不在电脑前回来也能看到
-        const x = doc.createElement('button');
-        x.textContent = '×'; x.title = '关闭'; x.setAttribute('aria-label','关闭');
-        x.style.cssText = 'margin-left:10px;padding:2px 10px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;border:1px solid #e05252';
-        x.onclick = () => el.remove();
-        el.appendChild(x);
-      } else setTimeout(() => el.remove(), 9000);
+      el.title = '点击关闭';
+      el.setAttribute('role', 'button');
+      el.style.cssText = 'pointer-events:auto;width:100%;padding:10px 14px;border-radius:4px;box-sizing:border-box;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);border:1px solid ' + (fail ? '#e05252' : 'hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%)') + ';box-shadow:0 0 6px rgba(0,0,0,.45);line-height:1.5;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none';
+      const text = doc.createElement('span');
+      text.textContent = '热更新加载器 ' + LOADER_VER + '：' + msg;
+      el.appendChild(text);
+      const x = doc.createElement('span');
+      x.textContent = ' ×'; x.setAttribute('aria-hidden', 'true');
+      x.style.cssText = 'float:right;margin-left:10px;padding:0 4px;font-weight:700';
+      el.appendChild(x);
+      let timer = 0;
+      const close = () => { if (timer) nativeClearTimeout(timer); timer = 0; el.remove(); if (!queue.children.length) queue.remove(); };
+      // 点方块任意处关（成功/失败都一样），不再只有失败的 × 能点、成功只能干等。
+      el.addEventListener('click', close);
+      el.addEventListener('touchend', (e) => { e.preventDefault(); close(); }, { passive: false }); // 防关掉后合成 click 穿透点到方块底下的按钮
+      // 超时自动关：成功 6 秒、失败 15 秒（结果另有徽章/面板常驻，不靠方块留档）。
+      // 用原生定时器，子脚本重跑清 tracked timeout 时不会把这个超时误清成永久方块。
+      timer = nativeSetTimeout(close, fail ? 15000 : 6000);
       queue.appendChild(el);
     } catch (e) { console.log('[loader]', msg); }
   }
