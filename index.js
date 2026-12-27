@@ -9,7 +9,7 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.4';
+  const LOADER_VER = '插件v1.5';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -24,6 +24,36 @@
   const SERVER_KEY = 'neko_loader_v4';
   const stCtx = () => { try { return host.SillyTavern.getContext(); } catch (e) { return null; } };
   let serverReady = false;
+  // v1.5 守门员修复：酒馆加载中（31%）徽章就守在右下抢首屏。APP_READY 前不显示徽章、
+  // 不注册按钮、不挂设置抽屉、不拉字体/查新；就绪后才一次性挂上。APP_READY 已先行
+  // 触发时靠预加载层消失+设置区已填充判定，20 秒兜底防永远不显示。
+  let appReady = false;
+  const readyCallbacks = [];
+  function whenAppReady(cb) { if (appReady) { try { cb(); } catch (e) {} } else readyCallbacks.push(cb); }
+  function markAppReady() {
+    if (appReady) return; appReady = true; host.__nekoAppReady = true;
+    readyCallbacks.splice(0).forEach(cb => { try { cb(); } catch (e) {} });
+    renderStatusBadge(); registerButtons();
+  }
+  (function watchAppReady() {
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries++;
+      try {
+        const c = stCtx();
+        if (c && c.eventSource && c.eventTypes && !watchAppReady._hooked) {
+          watchAppReady._hooked = true;
+          c.eventSource.once(c.eventTypes.APP_READY, markAppReady);
+        }
+        const pre = doc.getElementById('preloader');
+        const preGone = !pre || getComputedStyle(pre).display === 'none' || getComputedStyle(pre).visibility === 'hidden';
+        const settingsBox = doc.querySelector('#extensions_settings2, #extensions_settings');
+        const chatReady = !!doc.querySelector('#chat .mes');
+        if (c && c.extensionSettings && ((preGone && settingsBox && settingsBox.children.length > 0) || chatReady)) { clearInterval(iv); markAppReady(); return; }
+      } catch (e) {}
+      if (tries >= 80) { clearInterval(iv); markAppReady(); } // 20s 兜底
+    }, 250);
+  })();
   function syncCfgToServer() {
     try {
       const c = stCtx(); if (!c || !c.extensionSettings) return false;
@@ -116,6 +146,7 @@
     finally { clearTimeout(t); }
   }
   function toast(msg, type) {
+    if (!appReady) { whenAppReady(() => toast(msg, type)); return; }
     try {
       ensureStyle();
       let queue = doc.getElementById('neko-loader-toast-queue');
@@ -140,6 +171,7 @@
   // 入口状态徽章常亮：绿=上次成功，红=失败，黄=有新版；点开面板。面板顶部另有常驻上次拉取结果。
   let updateAvailable = '';
   function renderStatusBadge() {
+    if (!appReady) return; // 加载中不守门
     try {
       ensureStyle();
       let el = doc.getElementById('neko-loader-badge');
@@ -283,6 +315,7 @@
   if (typeof window.eventOn !== 'function') window.eventOn = (ev, fn) => { if (typeof ev==='string' && ev.startsWith('__neko_btn__')) { const n=ev.slice(12); (buttonHandlers[n]=buttonHandlers[n]||[]).push(fn); } };
   [window.replaceScriptButtons, window.getButtonEvent, window.eventOn].forEach(f=>{ try{ f.__nekoLoaderWrapper = true; }catch(e){} });
   function registerButtons() {
+    if (!appReady) { if (!registerButtons._queued) { registerButtons._queued = true; whenAppReady(registerButtons); } return; }
     installInterceptors();
     const { replace: origReplace, eventOn: origEventOn, getButtonEvent: origGetButtonEvent } = origFns;
     if (!origReplace || !origEventOn || !origGetButtonEvent) {
@@ -633,8 +666,7 @@
       box.appendChild(d);
       d.querySelector('#neko-loader-open').onclick = () => openPanel();
     };
-    mountSettings();
-    setTimeout(mountSettings, 3000);
+    whenAppReady(() => { mountSettings(); setTimeout(mountSettings, 3000); });
   } catch (e) {}
   // ---- 启动 ----
   registerButtons(); // 先把 QR「热更新」挂上，不等拉取（拉取慢/挂时也能点开填 token）
@@ -667,7 +699,7 @@
     } finally { autoChecking = false; }
   }
   function scheduleAutoCheck(reason, delayMs) {
-    const run = () => { ensureFontLink(); autoCheck(reason); };
+    const run = () => { if (!appReady) { whenAppReady(() => setTimeout(run, delayMs)); return; } ensureFontLink(); autoCheck(reason); };
     try { const c = stCtx();
       if (c && c.eventSource && c.eventTypes && !host.__nekoAppReady) {
         let fired = false; const go = () => { if (!fired) { fired = true; host.__nekoAppReady = true; setTimeout(run, delayMs); } };
