@@ -260,7 +260,7 @@
 
   // 子脚本注入节点的已知清理名单（禁用/重跑时移除，防旧版残留）
   const CLEAN_SELECTORS = [
-    '#fd-panel-adapt-style', '#neko-del-guard-banner', '#neko-del-guard-confirm',
+    '#fd-panel-adapt-style', '#fd-tab-rescue-style', '#neko-del-guard-banner', '#neko-del-guard-confirm',
     '#neko-music-dock', '#neko-music-v3-style', '#neko-music-memory-player',
     '#neko-personality-label-style', '.neko-personality-label', '.neko-personality-label-row',
     '#neko-unified-edge-style', '#pvp_balance_bar', '#pvp_countdown', '#pvp_countdown_badge',
@@ -478,7 +478,25 @@
 
   // v1.6 脚本回酒馆助手全局列表：新版夺舍旧值——同名条目原地换 content/name/enabled（保 id/button/data），
   // 缺的补进全局列表；已是新版则不写，防写回触发重载循环。加载器仍 eval 当场生效，脚本单例守卫防双跑。
+  // sir在酒馆助手全局列表关掉的脚本真停：热更/夺舍前先读全局 enabled，关了并入 cfg.disabled，不复活不eval
+  function adoptGlobalDisabled(pack) {
+    try {
+      const th = host.TavernHelper || host;
+      if (typeof th.getScriptTrees !== 'function') return;
+      const flat=[]; const walk=l=>(l||[]).forEach(x=>{flat.push(x); if(Array.isArray(x.scripts))walk(x.scripts);});
+      walk(th.getScriptTrees({type:'global'})||[]);
+      let changed=false;
+      for (const s of pack.manifest.scripts) {
+        const hits=flat.filter(x=>x&&x.type==='script'&&(x.name===s.name||String(x.name||'').startsWith(s.name)));
+        // 主条目（id=neko-slug 或首个）被关 = sir关了；任一同名全关也算关
+        const main=hits.find(x=>x.id==='neko-'+s.slug)||hits[0];
+        if (main && main.enabled===false && !cfg.disabled.includes(s.slug)) { cfg.disabled.push(s.slug); changed=true; }
+      }
+      if (changed) saveCfg();
+    } catch(e) {}
+  }
   function syncGlobalEntries(pack) {
+    adoptGlobalDisabled(pack);
     try {
       const th = host.TavernHelper || host;
       if (typeof th.getScriptTrees !== 'function' || typeof th.updateScriptTreesWith !== 'function') return [];
@@ -547,6 +565,7 @@
   let hasRun = false;
   let runGen = 0;
   function runPack(pack) {
+    adoptGlobalDisabled(pack);
     if (hasRun) teardown();
     hasRun = true;
     currentPack = pack;
