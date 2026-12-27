@@ -28,3 +28,8 @@
 #neko-loader-panel .neko-loader-plugin { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; width: 100%; }
 #neko-loader-panel .neko-loader-plugin > span { min-width: 0; overflow-wrap: anywhere; }
 #neko-loader-panel .neko-loader-plugin button { flex: 0 0 auto; }
+#neko-loader-open{width:auto!important;min-width:180px;white-space:nowrap!important;writing-mode:horizontal-tb!important;padding:8px 18px}
+#toast-container{top:64px!important}
+.neko-loader-section{border:1px solid var(--SmartThemeBorderColor,#555);border-radius:10px;margin:10px 0;overflow:hidden}
+.neko-loader-section>h4{margin:0;padding:8px 12px;background:color-mix(in srgb,var(--SmartThemeQuoteColor,#e8912d) 18%,transparent);color:var(--SmartThemeBodyColor)}
+.neko-loader-section>div{padding:10px 12px}
