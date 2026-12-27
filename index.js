@@ -5,9 +5,10 @@
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
-// v1.1：面板/徽章/提示强制横排（防窄屏挤成竖排对联）；内置汇文明朝体、字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
+// v1.1：面板/徽章/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
+// v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.1';
+  const LOADER_VER = '插件v1.2';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -63,9 +64,9 @@
     const st = doc.createElement('style');
     st.id = 'neko-loader-style';
     st.textContent = [
-      '#neko-loader-panel,#neko-loader-toast,#neko-loader-badge,#neko-loader-settings{font-family:"汇文明朝体","HuiWen MingChao","Huiwen Mingchao",var(--mainFontFamily,serif),serif!important;font-size:var(--mainFontSize,15px)!important;line-height:1.5;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}',
+      '#neko-loader-panel,#neko-loader-toast,#neko-loader-badge,#neko-loader-settings{font-family:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",var(--mainFontFamily,serif),serif!important;font-size:var(--mainFontSize,15px)!important;line-height:1.5;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}',
       '#neko-loader-panel *,#neko-loader-toast *,#neko-loader-settings *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;font-family:inherit;box-sizing:border-box}',
-      '#neko-loader-panel .neko-loader-card{width:min(560px,100%)!important;max-width:560px!important;min-width:min(300px,100%)}',
+      '#neko-loader-panel .neko-loader-card{width:100%;min-width:260px;max-width:calc(100vw - 16px)}',
       '#neko-loader-panel .neko-loader-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:8px;width:100%}',
       '#neko-loader-panel .neko-loader-script{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:8px;flex:1 1 210px;min-width:0;padding:6px 0;white-space:normal;word-break:normal;overflow-wrap:anywhere;cursor:pointer}',
       '#neko-loader-panel .neko-loader-script input[type=checkbox]{flex:0 0 auto;width:auto;margin:0}',
@@ -98,7 +99,7 @@
       el.textContent = '热更新加载器 ' + LOADER_VER + '：' + msg;
       if (fail) { // 失败常驻到手动关，人不在电脑前回来也能看到
         const x = doc.createElement('button');
-        x.textContent = '知道了';
+        x.textContent = '×'; x.title = '关闭'; x.setAttribute('aria-label','关闭');
         x.style.cssText = 'margin-left:10px;padding:2px 10px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;border:1px solid #e05252';
         x.onclick = () => el.remove();
         el.appendChild(x);
@@ -115,7 +116,8 @@
       if (!el) {
         el = doc.createElement('button');
         el.id = 'neko-loader-badge';
-        el.style.cssText = 'position:fixed;right:10px;bottom:10px;max-width:calc(100vw - 20px);white-space:nowrap;z-index:2147483646;padding:4px 10px;border-radius:4px;box-sizing:border-box;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);box-shadow:0 0 4px rgba(0,0,0,.4);cursor:pointer';
+        // 不用 bottom 锚定：酒馆里有脚本给 html 加 transform，fixed 的包含块变成 html 盒子，bottom 会把徽章顶到屏外上方（真酒馆 390 实测 top=-42.5）；改 top:100dvh+上移自身高度，两种环境都贴右下。
+        el.style.cssText = 'position:fixed;right:10px;top:calc(100dvh - 10px);transform:translateY(-100%);max-width:calc(100vw - 20px);white-space:nowrap;z-index:2147483646;padding:4px 10px;border-radius:4px;box-sizing:border-box;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);box-shadow:0 0 4px rgba(0,0,0,.4);cursor:pointer';
         el.onclick = () => openPanel();
         doc.body.appendChild(el);
       }
@@ -335,12 +337,15 @@
     doc.getElementById('neko-loader-panel')?.remove();
     const wrap = doc.createElement('div');
     wrap.id = 'neko-loader-panel';
-    wrap.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;box-sizing:border-box';
+    // v1.2 非全屏浮窗：居中偏上、宽度随屏、可拖（标题栏）可调（右下角），不占满顶部挡热更新
+    wrap.style.cssText = 'position:fixed;left:50%;top:6dvh;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));max-height:88dvh;z-index:2147483000;box-sizing:border-box';
     const glow = 'border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);box-shadow:0 0 6px hsl(from var(--SmartThemeQuoteColor,#e18a24) h 45% 82%)';
     const rows = (currentPack?.manifest?.scripts || []).map(s =>
       '<label class="neko-loader-script"><input type="checkbox" data-slug="' + esc(s.slug) + '"' + (cfg.disabled.includes(s.slug) ? '' : ' checked') + '> ' + esc(s.name) + ' <b>' + esc(s.version) + '</b></label>').join('');
-    wrap.innerHTML = '<div class="neko-loader-card" style="background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);' + glow + ';border-radius:4px;max-width:560px;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;margin:auto;box-sizing:border-box">'
-      + '<div style="font-weight:700;margin-bottom:8px">脚本热更新加载器 ' + LOADER_VER + '</div>'
+    wrap.innerHTML = '<div class="neko-loader-card" style="background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);' + glow + ';border-radius:4px;width:100%;max-height:88dvh;overflow:auto;resize:both;padding:12px 16px 16px;box-sizing:border-box">'
+      + '<div id="neko-loader-head" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:move;touch-action:none"><div style="font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">脚本热更新加载器 ' + LOADER_VER + '</div>'
+      + '<button id="neko-loader-min" title="最小化" aria-label="最小化" style="flex:0 0 auto;width:36px;height:36px;padding:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">−</button>'
+      + '<button id="neko-loader-close" title="关闭" aria-label="关闭" style="flex:0 0 auto;width:36px;height:36px;padding:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">×</button></div>'
       + '<div style="opacity:.85;margin-bottom:6px">来源：' + (loadSource || '未加载') + (currentPack ? ' · 清单 ' + currentPack.manifest.updated : '') + '</div>'
       + '<div id="neko-loader-update-banner" style="display:' + (updateAvailable ? '' : 'none') + ';margin-bottom:10px;padding:6px 8px;border:1px solid #d8a723;border-radius:4px">● 有新版清单 ' + esc(updateAvailable) + '，点「立即更新」</div>'
       + '<div id="neko-loader-last-result" style="opacity:.95;margin-bottom:10px;padding:6px 8px;border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);border-radius:4px">' + esc(lastResultText()) + '</div>'
@@ -352,15 +357,36 @@
       + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
       + '<button id="neko-loader-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">立即更新</button>'
       + '<button id="neko-loader-plugins" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">手动拉新插件</button>'
-      + '<button id="neko-loader-close" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">关闭</button>'
       + '</div>'
       + (collectedButtons.length ? '<div style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">脚本按钮</div><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" style="padding:8px 12px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;'+glow+'">'+esc(b.name)+'</button>').join('') + '</div></div>' : '')
       + '<div class="neko-loader-row" style="margin-top:12px"><button id="neko-loader-self-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">热更新加载器插件</button></div>'
       + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></div>';
     doc.body.appendChild(wrap);
     const status = wrap.querySelector('#neko-loader-status');
-    wrap.querySelector('#neko-loader-close').onclick = () => wrap.remove();
-    wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+    const closePanel = () => { doc.removeEventListener('pointerdown', outsideClose, true); wrap.remove(); };
+    const outsideClose = e => {
+      if (wrap.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('#neko-loader-badge,#neko-loader-open')) return;
+      closePanel();
+    };
+    wrap.querySelector('#neko-loader-close').onclick = closePanel;
+    wrap.querySelector('#neko-loader-min').onclick = () => { closePanel(); renderStatusBadge(); };
+    // 点外部必关：捕获阶段监听，面板渲染错位/盖住顶部时也关得掉；延一拍挂防开面板同一次点击误关
+    setTimeout(() => doc.addEventListener('pointerdown', outsideClose, true), 0);
+    // 标题栏拖动（指针事件，手机电脑通用）；拖动后去掉居中 transform 改 left/top 定位并夹在屏内
+    const head = wrap.querySelector('#neko-loader-head');
+    head.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const r = wrap.getBoundingClientRect();
+      wrap.style.transform = 'none'; wrap.style.left = r.left + 'px'; wrap.style.top = r.top + 'px';
+      const dx = e.clientX - r.left, dy = e.clientY - r.top;
+      const move = ev => {
+        wrap.style.left = Math.min(Math.max(0, ev.clientX - dx), Math.max(0, innerWidth - 80)) + 'px';
+        wrap.style.top = Math.min(Math.max(0, ev.clientY - dy), Math.max(0, innerHeight - 60)) + 'px';
+      };
+      const up = () => { doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); };
+      doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', up);
+    });
     wrap.querySelectorAll('input[data-slug]').forEach(cb => cb.onchange = () => {
       cfg.disabled = [...wrap.querySelectorAll('input[data-slug]:not(:checked)')].map(x => x.dataset.slug);
       saveCfg();
@@ -408,7 +434,7 @@
         doc.getElementById('neko-loader-badge')?.remove();
         doc.getElementById('neko-loader-panel')?.remove();
         (0, eval)(code);
-        toast('加载器插件已热更新（不用刷新）', 'success');
+        toast('加载器插件本次已更新；刷新后回已装版，落盘要去扩展页点更新', 'success');
       } catch (e) { btn.disabled = false; btn.textContent = '热更新加载器插件'; toast('插件热更新失败：' + e.message, 'error'); }
     };
     // 手动拉新插件：点才拉清单（不自动查），列未装插件，一键安装（安装前确认，只认 nekomuse97 仓库）
@@ -472,29 +498,19 @@
   // ---- 启动 ----
   registerButtons(); // 先把 QR「热更新」挂上，不等拉取（拉取慢/挂时也能点开填 token）
   renderStatusBadge();
-  // v5：不自动查清单，手动点「拉新插件/立即更新」才拉
+  // v1.2 首开零拉取：启动绝不 fetch GitHub，只跑本地缓存；没缓存就等手动点「立即更新」。
+  // 旧版启动串行拉清单+12 脚本共 13 个请求，手机首开输入卡、卡 33% 的嫌疑源，先砍掉。
   (async () => {
     for (let i = 0; i < 12 && !mergeServerCfg(); i++) await new Promise(r => setTimeout(r, 250));
-    try {
-      const pack = await fetchAll();
-      loadSource = '仓库最新';
-      const r = runPack(pack);
-      recordResult(true, pack.manifest.scripts.length + ' 个脚本（启动自动拉取）', pack.manifest.updated);
-      toast('拉取成功 · 清单 ' + pack.manifest.updated + '，已加载 ' + pack.manifest.scripts.length + ' 个脚本', 'success');
+    const cache = readCache();
+    if (cache) {
+      loadSource = '本地缓存（首开零拉取，点立即更新拉最新）';
+      const r = runPack(cache);
       console.log('[loader]', r);
-    } catch (e) {
-      const cache = readCache();
-      if (cache) {
-        loadSource = '本地缓存（拉取失败：' + e.message + '）';
-        runPack(cache);
-        recordResult(false, e.message + '，已回退本地缓存', cache.manifest.updated);
-        toast('拉取失败：' + e.message + '，已回退本地缓存清单 ' + cache.manifest.updated, 'warning');
-      } else {
-        loadSource = '未加载（' + e.message + '）';
-        recordResult(false, e.message, '');
-        registerButtons();
-        toast('拉取失败：' + e.message + '，点右下角徽章填 token 后立即更新', 'warning');
-      }
+    } else {
+      loadSource = '未加载（首开零拉取，点立即更新拉取）';
+      registerButtons();
+      renderStatusBadge();
     }
   })();
 })();

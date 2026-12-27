@@ -1,7 +1,7 @@
-/* neko 加载器插件 v1.1：横排守卫 + 汇文明朝体 + 字号跟酒馆。
+/* neko 加载器插件 v1.2：横排守卫 + 汇文明朝体字体名 + 字号跟酒馆。
    关键样式 index.js 也会注入一份（自更新只拉 index.js 时不丢），此文件与之保持一致。 */
 #neko-loader-panel, #neko-loader-toast, #neko-loader-badge, #neko-loader-settings {
-  font-family: "汇文明朝体", "HuiWen MingChao", "Huiwen Mingchao", var(--mainFontFamily, serif), serif !important;
+  font-family: "汇文明朝体", "HuiWenMingChao", "HuiWen MingChao", "Huiwen Mingchao", "汇文 明朝体", var(--mainFontFamily, serif), serif !important;
   font-size: var(--mainFontSize, 15px) !important;
   line-height: 1.5;
   writing-mode: horizontal-tb !important;
@@ -15,7 +15,7 @@
   font-family: inherit;
   box-sizing: border-box;
 }
-#neko-loader-panel .neko-loader-card { width: min(560px, 100%) !important; max-width: 560px !important; min-width: min(300px, 100%); }
+#neko-loader-panel .neko-loader-card { width: 100%; min-width: 260px; max-width: calc(100vw - 16px); }
 #neko-loader-panel .neko-loader-row { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; gap: 8px; width: 100%; }
 #neko-loader-panel .neko-loader-script { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 8px; flex: 1 1 210px; min-width: 0; padding: 6px 0; white-space: normal; word-break: normal; overflow-wrap: anywhere; cursor: pointer; }
 #neko-loader-panel .neko-loader-script input[type=checkbox] { flex: 0 0 auto; width: auto; margin: 0; }
