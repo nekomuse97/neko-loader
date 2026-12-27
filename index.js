@@ -617,7 +617,7 @@
       const box = doc.querySelector('#extensions_settings2, #extensions_settings');
       if (!box || doc.getElementById('neko-loader-settings')) return;
       const d = doc.createElement('div'); d.id = 'neko-loader-settings';
-      d.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>neko 加载器</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><p>脚本/插件热更新、手动拉新插件都在这里。</p><button id="neko-loader-open" class="menu_button">打开加载器面板</button></div></div>';
+      d.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>neko 加载器</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><p>脚本/插件热更新、手动拉新插件都在这里。</p><button id="neko-loader-open" class="menu_button" style="width:auto;min-width:180px;white-space:nowrap;writing-mode:horizontal-tb;padding:8px 18px">打开加载器面板</button></div></div>';
       box.appendChild(d);
       d.querySelector('#neko-loader-open').onclick = () => openPanel();
     };
