@@ -9,7 +9,7 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6.5';
+  const LOADER_VER = '插件v1.6.6';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -24,8 +24,10 @@
   const store = (() => { try { return host.localStorage; } catch (e) { return localStorage; } })();
   const cfg = (() => { try { return JSON.parse(store.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; } })();
   cfg.disabled = []; // v1.6.5 旧勾选名单作废，启用关闭归全局列表
-  // 手机默认藏悬浮徽章占页面，入口走 QR「热更新」；面板开关可改，存 cfg+服务器同步。
-  const badgeHidden = () => cfg.hideBadge !== undefined ? !!cfg.hideBadge : (host.innerWidth <= 768);
+  // 电脑/手机默认都藏悬浮徽章占页面，入口走 QR「热更新」；面板开关可改，存 cfg+服务器同步。
+  // v1.6.6 一次性迁移：旧版桌面默认显示存下的 hideBadge=false 一并清掉，之后面板手动开回不受影响。
+  if (!cfg.badgeDefaultV166) { cfg.hideBadge = true; cfg.badgeDefaultV166 = true; try { store.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
+  const badgeHidden = () => cfg.hideBadge !== undefined ? !!cfg.hideBadge : true;
   // v4 服务器侧持久化：extensionSettings 随酒馆 settings.json 存服务器，换设备登录同一酒馆即可读到 token。
   const SERVER_KEY = 'neko_loader_v4';
   const stCtx = () => { try { return host.SillyTavern.getContext(); } catch (e) { return null; } };
@@ -63,7 +65,7 @@
   function syncCfgToServer() {
     try {
       const c = stCtx(); if (!c || !c.extensionSettings) return false;
-      c.extensionSettings[SERVER_KEY] = { token: cfg.token || '', disabled: cfg.disabled, hideBadge: cfg.hideBadge, updatedAt: cfg.updatedAt || Date.now() };
+      c.extensionSettings[SERVER_KEY] = { token: cfg.token || '', disabled: cfg.disabled, hideBadge: cfg.hideBadge, badgeDefaultV166: cfg.badgeDefaultV166, updatedAt: cfg.updatedAt || Date.now() };
       serverReady = true;
       if (c.saveSettingsDebounced) c.saveSettingsDebounced();
       return true;
@@ -78,7 +80,8 @@
       if (srv && srv.token) {
         if (cfg.token !== srv.token) {
           cfg.token = srv.token;
-          if (srv.hideBadge !== undefined) cfg.hideBadge = srv.hideBadge;
+          if (srv.badgeDefaultV166) cfg.badgeDefaultV166 = true;
+          if (srv.hideBadge !== undefined && srv.badgeDefaultV166) cfg.hideBadge = srv.hideBadge;
           cfg.updatedAt = srv.updatedAt || cfg.updatedAt;
           try { store.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
         }
@@ -637,7 +640,7 @@
       + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
       + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
       + '</section><section class="neko-loader-section"><h4>脚本</h4><div style="margin:4px 0">脚本已合并进酒馆助手「全局脚本」，启用/关闭去那里开关；这里只拉更新。</div>'
-      + '</section><section class="neko-loader-section"><h4>更新</h4><label class="neko-loader-script"><input type="checkbox" id="neko-loader-show-badge"' + (badgeHidden() ? '' : ' checked') + '> 显示热更新悬浮徽章（手机默认关，入口走 QR「热更新」）</label><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
+      + '</section><section class="neko-loader-section"><h4>更新</h4><label class="neko-loader-script"><input type="checkbox" id="neko-loader-show-badge"' + (badgeHidden() ? '' : ' checked') + '> 显示热更新悬浮徽章（电脑/手机默认关，入口走 QR「热更新」）</label><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
       + '<div class="neko-loader-row">'
       + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
       + '<button id="neko-loader-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">立即更新</button>'
