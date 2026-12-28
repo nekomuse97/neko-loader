@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "nekomuse97",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "homePage": "https://github.com/nekomuse97/neko-loader",
-  "description": "neko 脚本/插件加载器：首开跑缓存、空闲后台自动查新只拉变的、旧同名条目自动禁用防回退、汇文明朝体、token 服务器同步跨设备。后续脚本/插件都走这里，不用逐个导入。"
+  "description": "neko 脚本/插件加载器：面板内自更新原地变身不刷新（云酒馆不支持单个更新也不用大刷）、首开跑缓存、空闲后台自动查新只拉变的、脚本合并进全局列表、汇文明朝体、token 服务器同步跨设备。"
 }
