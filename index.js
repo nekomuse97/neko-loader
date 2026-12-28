@@ -5,13 +5,14 @@
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
+// v1.6.9：面板脚本区只列版本无勾选（开关归全局），立即更新上移、列表下降。
 // v1.6.8：加载器自更新进面板顶部——开面板查版、NEW 按钮三源拉最高版原地变身不刷新，落盘尝试+缓存 bootstrap+全局壳跨刷新接管，云酒馆不支持单个更新也不用大刷。
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6.8';
-  const LOADER_SEMVER = '1.6.8';
+  const LOADER_VER = '插件v1.6.9';
+  const LOADER_SEMVER = '1.6.9';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -145,7 +146,6 @@
       '#neko-loader-panel .neko-loader-card{width:100%;min-width:260px;max-width:calc(100vw - 16px)}',
       '#neko-loader-panel .neko-loader-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:8px;width:100%}',
       '#neko-loader-panel .neko-loader-script{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:8px;flex:1 1 210px;min-width:0;padding:6px 0;white-space:normal;word-break:normal;overflow-wrap:anywhere;cursor:pointer}',
-      '#neko-loader-panel .neko-loader-script input[type=checkbox]{flex:0 0 auto;width:auto;margin:0}',
       '#neko-loader-panel .neko-loader-script b{flex:0 0 auto;white-space:nowrap}',
       '#neko-loader-panel button,#neko-loader-toast button{white-space:nowrap;flex:1 1 118px;min-width:0;min-height:40px;cursor:pointer}',
       '#neko-loader-panel input[type=password]{width:100%}',
@@ -745,18 +745,23 @@
       + '<div style="opacity:.85;margin-bottom:6px">来源：' + (loadSource || '未加载') + (currentPack ? ' · 清单 ' + currentPack.manifest.updated : '') + '</div>'
       + (updateAvailable ? '<div id="neko-loader-update-banner" style="margin-bottom:10px;padding:6px 8px;border:1px solid #d8a723;border-radius:4px">● 有新版清单 ' + esc(updateAvailable) + '，后台自动更新中</div>' : '')
       + '<div id="neko-loader-last-result" style="opacity:.95;margin-bottom:10px;padding:6px 8px;border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);border-radius:4px">' + esc(lastResultText()) + '</div>'
-      + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
-      + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
-      + '</section><section class="neko-loader-section"><h4>脚本</h4><div style="margin:4px 0">脚本已合并进酒馆助手「全局脚本」，启用/关闭去那里开关；这里只拉更新。</div>'
-      + '</section><section class="neko-loader-section"><h4>更新</h4><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
+      + '<section class="neko-loader-section"><h4>更新</h4><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
       + '<div class="neko-loader-row">'
-      + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
       + '<button id="neko-loader-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">立即更新</button>'
+      + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
       + '<button id="neko-loader-plugins" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">手动拉新插件</button>'
       + '</div>'
+      + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></section>'
+      + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
+      + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
+      + '</section><section class="neko-loader-section"><h4>脚本版本</h4><div style="margin:4px 0 8px">只显示版本，启用/关闭去酒馆助手「全局脚本」开关。</div>'
+      + (currentPack?.manifest?.scripts?.length
+        ? '<div class="neko-loader-row">' + currentPack.manifest.scripts.map(x => '<span class="neko-loader-script" style="border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 10px"><span>' + esc(x.name) + '</span><b>' + esc(x.version || '') + '</b></span>').join('') + '</div>'
+        : '<div style="opacity:.85">还没加载清单，点上面「立即更新」拉取。</div>')
+      + '</section>'
       + (collectedButtons.length ? '<div style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">脚本按钮</div><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" style="padding:8px 12px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;'+glow+'">'+esc(b.name)+'</button>').join('') + '</div></div>' : '')
       + (suppressedList().length ? '<div style="margin-top:12px;opacity:.9">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="neko-loader-row" style="margin-top:8px"><button id="neko-loader-restore-old" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">恢复旧条目</button></div>' : '')
-      + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></section></div>';
+      + '</div>';
     drawerBox.appendChild(wrap);
     const status = wrap.querySelector('#neko-loader-status');
     const readToken = () => {
