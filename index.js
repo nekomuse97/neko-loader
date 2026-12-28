@@ -9,7 +9,7 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6.4';
+  const LOADER_VER = '插件v1.6.5';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -23,7 +23,7 @@
   const nativeClearTimeout = host.__nekoNativeClearTimeout;
   const store = (() => { try { return host.localStorage; } catch (e) { return localStorage; } })();
   const cfg = (() => { try { return JSON.parse(store.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; } })();
-  cfg.disabled = Array.isArray(cfg.disabled) ? cfg.disabled : [];
+  cfg.disabled = []; // v1.6.5 旧勾选名单作废，启用关闭归全局列表
   // 手机默认藏悬浮徽章占页面，入口走 QR「热更新」；面板开关可改，存 cfg+服务器同步。
   const badgeHidden = () => cfg.hideBadge !== undefined ? !!cfg.hideBadge : (host.innerWidth <= 768);
   // v4 服务器侧持久化：extensionSettings 随酒馆 settings.json 存服务器，换设备登录同一酒馆即可读到 token。
@@ -76,9 +76,8 @@
       serverReady = true;
       const srv = c.extensionSettings[SERVER_KEY];
       if (srv && srv.token) {
-        if (cfg.token !== srv.token || JSON.stringify(cfg.disabled) !== JSON.stringify(srv.disabled || [])) {
+        if (cfg.token !== srv.token) {
           cfg.token = srv.token;
-          if (Array.isArray(srv.disabled)) cfg.disabled = srv.disabled;
           if (srv.hideBadge !== undefined) cfg.hideBadge = srv.hideBadge;
           cfg.updatedAt = srv.updatedAt || cfg.updatedAt;
           try { store.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
@@ -506,24 +505,25 @@
   // v1.6 脚本回酒馆助手全局列表：新版夺舍旧值——同名条目原地换 content/name/enabled（保 id/button/data），
   // 缺的补进全局列表；已是新版则不写，防写回触发重载循环。加载器仍 eval 当场生效，脚本单例守卫防双跑。
   // sir在酒馆助手全局列表关掉的脚本真停：热更/夺舍前先读全局 enabled，关了并入 cfg.disabled，不复活不eval
-  function adoptGlobalDisabled(pack) {
+  // v1.6.5 合并：启用/关闭只归酒馆助手全局列表，加载器不再有勾选名单。
+  // 每次现读全局 enabled：全局关了不eval不复活，全局重开自动恢复；旧 cfg.disabled 作废清掉。
+  function globalDisabledSlugs(pack) {
+    const off = new Set();
     try {
       const th = host.TavernHelper || host;
-      if (typeof th.getScriptTrees !== 'function') return;
+      if (typeof th.getScriptTrees !== 'function') return off;
       const flat=[]; const walk=l=>(l||[]).forEach(x=>{flat.push(x); if(Array.isArray(x.scripts))walk(x.scripts);});
       walk(th.getScriptTrees({type:'global'})||[]);
-      let changed=false;
       for (const s of pack.manifest.scripts) {
         const hits=flat.filter(x=>x&&x.type==='script'&&(x.name===s.name||String(x.name||'').startsWith(s.name)));
-        // 主条目（id=neko-slug 或首个）被关 = sir关了；任一同名全关也算关
         const main=hits.find(x=>x.id==='neko-'+s.slug)||hits[0];
-        if (main && main.enabled===false && !cfg.disabled.includes(s.slug)) { cfg.disabled.push(s.slug); changed=true; }
+        if (main && main.enabled===false) off.add(s.slug);
       }
-      if (changed) saveCfg();
     } catch(e) {}
+    return off;
   }
   function syncGlobalEntries(pack) {
-    adoptGlobalDisabled(pack);
+    const offSlugs = globalDisabledSlugs(pack);
     try {
       const th = host.TavernHelper || host;
       if (typeof th.getScriptTrees !== 'function' || typeof th.updateScriptTreesWith !== 'function') return [];
@@ -534,7 +534,7 @@
       const byScript = new Map(); let changed = false;
       for (const s of pack.manifest.scripts) {
         const hit = flat.find(x => x && x.type === 'script' && (x.name === s.name || String(x.name || '').startsWith(s.name)));
-        const enabled = !cfg.disabled.includes(s.slug);
+        const enabled = !offSlugs.has(s.slug);
         if (hit) {
           byScript.set(hit.id, { s, enabled });
           if (hit.content !== pack.codes[s.slug] || hit.name !== s.name || hit.enabled !== enabled) changed = true;
@@ -556,7 +556,7 @@
         const out = mapList(list);
         for (const s of pack.manifest.scripts) {
           if (![...byScript.values()].some(v => v.s.slug === s.slug)) {
-            out.push({ type: 'script', enabled: !cfg.disabled.includes(s.slug), name: s.name,
+            out.push({ type: 'script', enabled: true, name: s.name,
               id: 'neko-' + s.slug, content: pack.codes[s.slug], info: s.version || '',
               button: { enabled: !!(s.buttons && s.buttons.length), buttons: (s.buttons || []).map(n => ({ name: n, visible: true })) },
               data: {}, export_with: { data: true, button: true } });
@@ -592,14 +592,14 @@
   let hasRun = false;
   let runGen = 0;
   function runPack(pack) {
-    adoptGlobalDisabled(pack);
+    const offSlugs = globalDisabledSlugs(pack);
     if (hasRun) teardown();
     hasRun = true;
     currentPack = pack;
     intercepting = true;
     const results = [];
     for (const s of pack.manifest.scripts) {
-      if (cfg.disabled.includes(s.slug)) { results.push(s.name + ' 已禁用跳过'); continue; }
+      if (offSlugs.has(s.slug)) { results.push(s.name + ' 全局列表已关，跳过'); continue; }
       try { (0, eval)(pack.codes[s.slug]); results.push(s.name + ' ' + s.version + ' OK'); }
       catch (e) { console.error('[loader]', s.slug, e); results.push(s.name + ' ' + s.version + ' 失败:' + (e && e.message)); }
     }
@@ -629,8 +629,6 @@
     wrap.id = 'neko-loader-panel';
     wrap.style.cssText = 'position:static;width:100%;box-sizing:border-box';
     const glow = 'border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);box-shadow:0 0 6px hsl(from var(--SmartThemeQuoteColor,#e18a24) h 45% 82%)';
-    const rows = (currentPack?.manifest?.scripts || []).map(s =>
-      '<label class="neko-loader-script"><input type="checkbox" data-slug="' + esc(s.slug) + '"' + (cfg.disabled.includes(s.slug) ? '' : ' checked') + '> ' + esc(s.name) + ' <b>' + esc(s.version) + '</b></label>').join('');
     wrap.innerHTML = '<div class="neko-loader-card" style="color:var(--SmartThemeBodyColor,#eee);width:100%;padding:4px 2px 10px;box-sizing:border-box">'
       + '<div style="font-weight:700;margin-bottom:8px">脚本热更新加载器 ' + LOADER_VER + '（抽屉内展开）</div>'
       + '<div style="opacity:.85;margin-bottom:6px">来源：' + (loadSource || '未加载') + (currentPack ? ' · 清单 ' + currentPack.manifest.updated : '') + '</div>'
@@ -638,7 +636,7 @@
       + '<div id="neko-loader-last-result" style="opacity:.95;margin-bottom:10px;padding:6px 8px;border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);border-radius:4px">' + esc(lastResultText()) + '</div>'
       + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
       + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
-      + '</section><section class="neko-loader-section"><h4>脚本</h4><div style="margin:12px 0 4px">脚本（勾选启用，立即生效不用刷新）</div>' + (rows ? '<div class="neko-loader-row">' + rows + '</div>' : '<div>暂无清单，先填 token 点立即更新</div>')
+      + '</section><section class="neko-loader-section"><h4>脚本</h4><div style="margin:4px 0">脚本已合并进酒馆助手「全局脚本」，启用/关闭去那里开关；这里只拉更新。</div>'
       + '</section><section class="neko-loader-section"><h4>更新</h4><label class="neko-loader-script"><input type="checkbox" id="neko-loader-show-badge"' + (badgeHidden() ? '' : ' checked') + '> 显示热更新悬浮徽章（手机默认关，入口走 QR「热更新」）</label><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
       + '<div class="neko-loader-row">'
       + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
@@ -651,11 +649,6 @@
       + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></section></div>';
     drawerBox.appendChild(wrap);
     const status = wrap.querySelector('#neko-loader-status');
-    wrap.querySelectorAll('input[data-slug]').forEach(cb => cb.onchange = () => {
-      cfg.disabled = [...wrap.querySelectorAll('input[data-slug]:not(:checked)')].map(x => x.dataset.slug);
-      saveCfg();
-      if (currentPack) { runPack(currentPack); status.textContent = '已立即生效（不用刷新）'; }
-    });
     const badgeCb = wrap.querySelector('#neko-loader-show-badge');
     if (badgeCb) badgeCb.onchange = () => { cfg.hideBadge = !badgeCb.checked; saveCfg(); renderStatusBadge(); };
     const readToken = () => {
