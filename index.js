@@ -5,14 +5,15 @@
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
+// v1.7.0：立即更新只拉全局脚本里开启在用的；全局删掉/关掉的不拉、不跑、不加塞回来，夺舍只换已有条目。
 // v1.6.9：面板脚本区只列版本无勾选（开关归全局），立即更新上移、列表下降。
 // v1.6.8：加载器自更新进面板顶部——开面板查版、NEW 按钮三源拉最高版原地变身不刷新，落盘尝试+缓存 bootstrap+全局壳跨刷新接管，云酒馆不支持单个更新也不用大刷。
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6.9';
-  const LOADER_SEMVER = '1.6.9';
+  const LOADER_VER = '插件v1.7.0';
+  const LOADER_SEMVER = '1.7.0';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -425,6 +426,9 @@
     if (!manifest || !Array.isArray(manifest.scripts)) throw new Error('清单格式不对（缺 scripts）');
     manifest.scripts = manifest.scripts.filter(x => x && x.slug && x.file);
     if (!manifest.scripts.length) throw new Error('清单里没有脚本');
+    // v1.7.0 只拉全局脚本里开启在用的：删掉/关掉的不下载、不加塞回来（API 未就绪时先全拉，运行前再按全局过滤）。
+    const gStates = globalEntryStates(manifest.scripts);
+    if (gStates) manifest.scripts = manifest.scripts.filter(x => gStates.get(x.slug)?.enabled);
     const cache = readCache();
     const oldBySlug = {};
     (cache?.manifest?.scripts || []).forEach(x => { oldBySlug[x.slug] = x; });
@@ -470,15 +474,17 @@
     try {
       const th = host.TavernHelper || host;
       if (typeof th.getScriptTrees !== 'function' || typeof th.updateScriptTreesWith !== 'function') return [];
-      const names = pack.manifest.scripts.map(x => x.name);
-      const isOld = entry => entry && entry.type === 'script' && entry.enabled &&
-        names.some(n => entry.name === n || String(entry.name || '').startsWith(n));
       const trees = th.getScriptTrees({ type: 'global' }) || [];
+      const flat = [];
+      const walkAll = list => (list || []).forEach(x => { flat.push(x); if (Array.isArray(x.scripts)) walkAll(x.scripts); });
+      walkAll(trees);
+      // v1.7.0 全局主条目是在用的不压，只压同名重复副本防双跑。
       const hits = [];
-      trees.forEach(t => {
-        if (isOld(t)) hits.push(t);
-        (t.scripts || []).forEach(x => { if (isOld(x)) hits.push(x); });
-      });
+      for (const sc of pack.manifest.scripts) {
+        const same = flat.filter(x => x && x.type === 'script' && (x.id === 'neko-' + sc.slug || x.name === sc.name || String(x.name || '').startsWith(sc.name)));
+        const main = same.find(x => x.id === 'neko-' + sc.slug) || same[0];
+        same.forEach(x => { if (x !== main && x.enabled) hits.push(x); });
+      }
       if (!hits.length) return [];
       const c = stCtx();
       if (c && c.extensionSettings) {
@@ -498,24 +504,31 @@
     } catch (e) { console.warn('[loader] suppress old entries fail', e); return []; }
   }
 
-  // v1.6 脚本回酒馆助手全局列表：新版夺舍旧值——同名条目原地换 content/name/enabled（保 id/button/data），
-  // 缺的补进全局列表；已是新版则不写，防写回触发重载循环。加载器仍 eval 当场生效，脚本单例守卫防双跑。
+  // v1.6 脚本回酒馆助手全局列表：新版夺舍旧值——同名条目原地换 content/name（保 id/button/data/enabled），
+  // v1.7.0 缺的不补：全局删掉的就是不要了，绝不加塞回来；已是新版则不写，防写回触发重载循环。
   // sir在酒馆助手全局列表关掉的脚本真停：热更/夺舍前先读全局 enabled，关了并入 cfg.disabled，不复活不eval
   // v1.6.5 合并：启用/关闭只归酒馆助手全局列表，加载器不再有勾选名单。
   // 每次现读全局 enabled：全局关了不eval不复活，全局重开自动恢复；旧 cfg.disabled 作废清掉。
-  function globalDisabledSlugs(pack) {
-    const off = new Set();
+  // 全局条目状态：API 未就绪返回 null（调用方延后，不把未知当删掉）；就绪则逐脚本 present/enabled。
+  function globalEntryStates(scripts) {
     try {
       const th = host.TavernHelper || host;
-      if (typeof th.getScriptTrees !== 'function') return off;
+      if (typeof th.getScriptTrees !== 'function') return null;
       const flat=[]; const walk=l=>(l||[]).forEach(x=>{flat.push(x); if(Array.isArray(x.scripts))walk(x.scripts);});
       walk(th.getScriptTrees({type:'global'})||[]);
-      for (const s of pack.manifest.scripts) {
-        const hits=flat.filter(x=>x&&x.type==='script'&&(x.name===s.name||String(x.name||'').startsWith(s.name)));
+      const states = new Map();
+      for (const s of scripts || []) {
+        const hits=flat.filter(x=>x&&x.type==='script'&&(x.id==='neko-'+s.slug||x.name===s.name||String(x.name||'').startsWith(s.name)));
         const main=hits.find(x=>x.id==='neko-'+s.slug)||hits[0];
-        if (main && main.enabled===false) off.add(s.slug);
+        states.set(s.slug, { present: !!main, enabled: !!(main && main.enabled !== false), entry: main || null });
       }
-    } catch(e) {}
+      return states;
+    } catch(e) { return null; }
+  }
+  function globalDisabledSlugs(pack) {
+    const off = new Set();
+    const states = globalEntryStates(pack.manifest.scripts);
+    if (states) for (const s of pack.manifest.scripts) if (!states.get(s.slug)?.enabled) off.add(s.slug);
     return off;
   }
   function syncGlobalEntries(pack) {
@@ -529,12 +542,11 @@
       walk(trees);
       const byScript = new Map(); let changed = false;
       for (const s of pack.manifest.scripts) {
-        const hit = flat.find(x => x && x.type === 'script' && (x.name === s.name || String(x.name || '').startsWith(s.name)));
-        const enabled = !offSlugs.has(s.slug);
-        if (hit) {
-          byScript.set(hit.id, { s, enabled });
-          if (hit.content !== pack.codes[s.slug] || hit.name !== s.name || hit.enabled !== enabled) changed = true;
-        } else changed = true;
+        const hit = flat.find(x => x && x.type === 'script' && (x.id === 'neko-' + s.slug || x.name === s.name || String(x.name || '').startsWith(s.name)));
+        if (!hit) continue; // 全局没有=已删/没装，不新增
+        const enabled = hit.enabled !== false;
+        byScript.set(hit.id, { s, enabled });
+        if (pack.codes[s.slug] && (hit.content !== pack.codes[s.slug] || hit.name !== s.name)) changed = true;
       }
       if (!changed) return [];
       const done = [];
@@ -549,17 +561,7 @@
           if (Array.isArray(y.scripts)) y = { ...y, scripts: mapList(y.scripts) };
           return y;
         });
-        const out = mapList(list);
-        for (const s of pack.manifest.scripts) {
-          if (![...byScript.values()].some(v => v.s.slug === s.slug)) {
-            out.push({ type: 'script', enabled: true, name: s.name,
-              id: 'neko-' + s.slug, content: pack.codes[s.slug], info: s.version || '',
-              button: { enabled: !!(s.buttons && s.buttons.length), buttons: (s.buttons || []).map(n => ({ name: n, visible: true })) },
-              data: {}, export_with: { data: true, button: true } });
-            done.push(s.name + '(新)');
-          }
-        }
-        return out;
+        return mapList(list); // 只换已有，绝不 push 新条目
       }, { type: 'global' });
       console.log('[loader] 全局列表夺舍', done);
       return done;
@@ -587,15 +589,21 @@
   let loadSource = '';
   let hasRun = false;
   let runGen = 0;
-  function runPack(pack) {
-    const offSlugs = globalDisabledSlugs(pack);
+  function runPack(pack, attempt = 0) {
+    const gStates = globalEntryStates(pack.manifest.scripts);
+    if (!gStates && attempt < 10) { // 全局 API 未就绪先不跑，免把已删脚本误跑；有界重试
+      currentPack = pack;
+      setTimeout(() => { if (isCurrent() && currentPack === pack) runPack(pack, attempt + 1); }, 1000);
+      return ['全局脚本 API 未就绪，延后判定在用脚本'];
+    }
+    const offSlugs = new Set(pack.manifest.scripts.filter(s => !gStates?.get(s.slug)?.enabled).map(s => s.slug));
     if (hasRun) teardown();
     hasRun = true;
     currentPack = pack;
     intercepting = true;
     const results = [];
     for (const s of pack.manifest.scripts) {
-      if (offSlugs.has(s.slug)) { results.push(s.name + ' 全局列表已关，跳过'); continue; }
+      if (offSlugs.has(s.slug)) { results.push(s.name + (gStates?.get(s.slug)?.present ? ' 全局列表已关，跳过' : ' 全局列表没有（已删），不拉不跑')); continue; }
       try { (0, eval)(pack.codes[s.slug]); results.push(s.name + ' ' + s.version + ' OK'); }
       catch (e) { console.error('[loader]', s.slug, e); results.push(s.name + ' ' + s.version + ' 失败:' + (e && e.message)); }
     }
@@ -754,10 +762,12 @@
       + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></section>'
       + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
       + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
-      + '</section><section class="neko-loader-section"><h4>脚本版本</h4><div style="margin:4px 0 8px">只显示版本，启用/关闭去酒馆助手「全局脚本」开关。</div>'
-      + (currentPack?.manifest?.scripts?.length
-        ? '<div class="neko-loader-row">' + currentPack.manifest.scripts.map(x => '<span class="neko-loader-script" style="border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 10px"><span>' + esc(x.name) + '</span><b>' + esc(x.version || '') + '</b></span>').join('') + '</div>'
-        : '<div style="opacity:.85">还没加载清单，点上面「立即更新」拉取。</div>')
+      + '</section><section class="neko-loader-section"><h4>脚本版本</h4><div style="margin:4px 0 8px">只显示版本。只更新全局脚本里开启在用的，删掉/关掉的不拉、不加回。</div>'
+      + (() => { const st = currentPack ? globalEntryStates(currentPack.manifest.scripts || []) : null;
+          const shown = (currentPack?.manifest?.scripts || []).filter(x => !st || st.get(x.slug)?.enabled);
+          return shown.length
+            ? '<div class="neko-loader-row">' + shown.map(x => '<span class="neko-loader-script" style="border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 10px"><span>' + esc(x.name) + '</span><b>' + esc(x.version || '') + '</b></span>').join('') + '</div>'
+            : '<div style="opacity:.85">' + (currentPack ? '全局脚本里没有开启在用的 neko 脚本，不拉不加回。' : '还没加载清单，点上面「立即更新」拉取。') + '</div>'; })()
       + '</section>'
       + (collectedButtons.length ? '<div style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">脚本按钮</div><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" style="padding:8px 12px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;'+glow+'">'+esc(b.name)+'</button>').join('') + '</div></div>' : '')
       + (suppressedList().length ? '<div style="margin-top:12px;opacity:.9">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="neko-loader-row" style="margin-top:8px"><button id="neko-loader-restore-old" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">恢复旧条目</button></div>' : '')
@@ -877,7 +887,7 @@
         list.innerHTML = '<div style="font-weight:700;margin-bottom:6px">新插件（手动拉取 · 清单 ' + esc(manifest.updated || '') + '）</div>'
           + plugins.map((pl, i) => '<div class="neko-loader-plugin"><span>' + esc(pl.name) + (pl.desc ? ' <span style="opacity:.75">' + esc(pl.desc) + '</span>' : '') + '</span>'
             + (isInstalled(pl) ? '<span style="opacity:.75">已装</span>' : '<button data-plugin="' + i + '" style="padding:6px 12px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">一键安装</button>') + '</div>').join('')
-          + (newScripts.length ? '<div style="margin-top:8px">清单有新脚本：' + newScripts.map(x => esc(x.name)).join('、') + '，点「立即更新」装上</div>' : '');
+          + (newScripts.length ? '<div style="margin-top:8px">清单有新脚本：' + newScripts.map(x => esc(x.name)).join('、') + '，不在全局脚本里不会自动加塞</div>' : '');
         list.querySelectorAll('button[data-plugin]').forEach(btn => btn.onclick = async () => {
           const pl = plugins[Number(btn.dataset.plugin)];
           if (!pl || btn.disabled) return;
