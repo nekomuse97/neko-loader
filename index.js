@@ -14,8 +14,8 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.7.2';
-  const LOADER_SEMVER = '1.7.2';
+  const LOADER_VER = '插件v1.7.3';
+  const LOADER_SEMVER = '1.7.3';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -64,7 +64,7 @@
   function markAppReady() {
     if (appReady) return; appReady = true; host.__nekoAppReady = true;
     readyCallbacks.splice(0).forEach(cb => { try { cb(); } catch (e) {} });
-    registerButtons(); mountQrButton();
+    registerButtons(); removeQrButton();
   }
   (function watchAppReady() {
     let tries = 0;
@@ -350,31 +350,8 @@
   if (typeof window.eventOn !== 'function') window.eventOn = (ev, fn) => { if (typeof ev==='string' && ev.startsWith('__neko_btn__')) { const n=ev.slice(12); (buttonHandlers[n]=buttonHandlers[n]||[]).push(fn); } };
   [window.replaceScriptButtons, window.getButtonEvent, window.eventOn].forEach(f=>{ try{ f.__nekoLoaderWrapper = true; }catch(e){} });
   // QR 栏入口：从 QR「热更新」点开面板拉更新（脚本按钮 API 属脚本 iframe，扩展调了不渲染，故直挂 QR 栏）。
-  let qrMountTries = 0;
-  function mountQrButton() {
-    try {
-      const bar = doc.getElementById('qr--bar');
-      if (!bar) { if (++qrMountTries <= 20) setTimeout(mountQrButton, 1500); return; }
-      let btn = doc.getElementById('neko-loader-qr-btn');
-      if (!btn) {
-        btn = doc.createElement('button');
-        btn.id = 'neko-loader-qr-btn';
-        btn.type = 'button';
-        btn.textContent = '热更新';
-        btn.title = 'neko 脚本热更新';
-        btn.style.cssText = 'cursor:pointer;white-space:nowrap';
-        bar.appendChild(btn);
-      }
-      btn.onclick = () => { // 自更新后重绑到新实例，不开旧面板
-        if (!isCurrent()) return;
-        const box = doc.querySelector('#extensions_settings2, #extensions_settings');
-        const drawer = doc.getElementById('rm_extensions_block');
-        const hidden = !box || (drawer && getComputedStyle(drawer).display === 'none') || box.offsetParent === null;
-        if (hidden) doc.getElementById('extensions-settings-button')?.click();
-        setTimeout(() => openPanel(), 350);
-      };
-    } catch (e) {}
-  }
+  // 输入区热更新按钮已删（sir 改令）：入口只走扩展抽屉面板，旧按钮节点清掉
+  function removeQrButton() { try { doc.getElementById('neko-loader-qr-btn')?.remove(); } catch (e) {} }
   function registerButtons() {
     if (!appReady) { if (!registerButtons._queued) { registerButtons._queued = true; whenAppReady(registerButtons); } return; }
     installInterceptors();
@@ -385,13 +362,12 @@
     }
     registerRetries = 0;
     // 每次都全量重注册按钮表（守卫只防重复派发绑定，不防按钮表刷新）
-    origReplace([{ name: '热更新', visible: true }, ...collectedButtons.filter(b => b.name !== '热更新')]);
+    origReplace(collectedButtons.filter(b => b.name !== '热更新'));
     const ensure = (name, dispatch) => {
       if (registeredNames.has(name)) return;
       registeredNames.add(name);
       origEventOn(origGetButtonEvent(name), dispatch);
     };
-    ensure('热更新', () => { if (isCurrent()) openPanel(); });
     collectedButtons.forEach(({ name }) => {
       if (name !== '热更新') ensure(name, (...args) => { if (isCurrent()) (buttonHandlers[name] || []).forEach(fn => { try { fn(...args); } catch (e) { console.error('[loader] button', name, e); } }); });
     });
@@ -677,7 +653,7 @@
     // 子脚本异步登记按钮/定时器的一小段时间仍算子脚本资源，延迟关拦截
     const gen = ++runGen;
     setTimeout(() => { if (gen === runGen) { intercepting = false; registerButtons(); } }, 1500);
-    registerButtons(); mountQrButton();
+    registerButtons(); removeQrButton();
     syncGlobalEntries(pack); suppressOldEntries(pack); [4000,10000].forEach(ms=>setTimeout(() => { syncGlobalEntries(pack); suppressOldEntries(pack); }, ms)); // API 晚就绪延迟补夺舍+同名去重（已同步则不写）
     host.__nekoLoader = { version: LOADER_VER, source: loadSource, manifest: pack.manifest, results };
     return results;
