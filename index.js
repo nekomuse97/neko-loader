@@ -5,6 +5,7 @@
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
+// v1.7.2：面板视觉改版（sir 批注图）——标题居中，粉区版本/仓库/最近更新，黄区 token 填写+说明，黄区在用脚本列表，绿区未启用脚本列表，糖果色分区。
 // v1.7.1：没见过的新脚本首次自动进全局开启+按钮显（word-guard 热更新后 QR 难找根因：v1.7 只拉已开启，新脚本永不入全局）；见过后删掉的记墓碑不加塞，关掉的不复活，夺舍保 enabled/button 并补齐清单按钮。
 // v1.7.0：立即更新只拉全局脚本里开启在用的；全局删掉/关掉的不拉、不跑、不加塞回来，夺舍只换已有条目。
 // v1.6.9：面板脚本区只列版本无勾选（开关归全局），立即更新上移、列表下降。
@@ -13,8 +14,8 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.7.1';
-  const LOADER_SEMVER = '1.7.1';
+  const LOADER_VER = '插件v1.7.2';
+  const LOADER_SEMVER = '1.7.2';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -139,8 +140,7 @@
     } catch (e) {}
   }
   function ensureStyle() {
-    if (doc.getElementById('neko-loader-style')) return;
-    const st = doc.createElement('style');
+    const st = doc.getElementById('neko-loader-style') || doc.createElement('style');
     st.id = 'neko-loader-style';
     st.textContent = [
       '#neko-loader-panel,#neko-loader-toast,#neko-loader-settings{font-family:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",var(--mainFontFamily,serif),serif!important;font-size:var(--mainFontSize,15px)!important;line-height:1.5;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}',
@@ -155,14 +155,32 @@
       '#neko-loader-panel .neko-loader-plugin{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;width:100%}',
       '#neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}',
       '#neko-loader-panel .neko-loader-plugin button{flex:0 0 auto}',
-      '#neko-loader-panel .neko-loader-section{border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px;margin:10px 0}',
-      '#neko-loader-panel .neko-loader-section>h4{margin:0 0 8px;padding:4px 8px;border-radius:6px}',
-      '#neko-loader-panel .neko-loader-section:nth-of-type(4n+1)>h4{background:rgba(243,139,168,.35)}',
-      '#neko-loader-panel .neko-loader-section:nth-of-type(4n+2)>h4{background:rgba(166,227,161,.35)}',
-      '#neko-loader-panel .neko-loader-section:nth-of-type(4n+3)>h4{background:rgba(137,180,250,.35)}',
-      '#neko-loader-panel .neko-loader-section:nth-of-type(4n+4)>h4{background:rgba(203,166,247,.35)}',
+      // v1.7.2 糖果分区：粉=版本，黄=token/在用脚本，绿=未启用，蓝=主按钮，紫=附带区
+      '#neko-loader-panel .neko-loader-card{background:rgba(243,139,168,.10);border:1px solid rgba(243,139,168,.45);border-radius:14px;padding:10px}',
+      '#neko-loader-panel .nl-title{position:relative;text-align:center;font-weight:700;font-size:1.15em;padding:4px 64px 10px}',
+      '#neko-loader-panel .nl-title-chip{position:absolute;right:0;top:2px;background:rgba(250,179,135,.85);color:#1e1e2e;border-radius:6px;padding:2px 8px;font-size:.8em;font-weight:700}',
+      '#neko-loader-panel .nl-mod{border-radius:12px;padding:10px 12px;margin:10px 0;border:1px solid}',
+      '#neko-loader-panel .nl-mod>h4{margin:0 0 8px;text-align:center;font-weight:700}',
+      '#neko-loader-panel .nl-pink{background:rgba(243,139,168,.16);border-color:rgba(243,139,168,.55)}',
+      '#neko-loader-panel .nl-yellow{background:rgba(249,226,175,.14);border-color:rgba(249,226,175,.50)}',
+      '#neko-loader-panel .nl-green{background:rgba(166,227,161,.14);border-color:rgba(166,227,161,.50)}',
+      '#neko-loader-panel .nl-purple{background:rgba(203,166,247,.14);border-color:rgba(203,166,247,.50)}',
+      '#neko-loader-panel .nl-kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0}',
+      '#neko-loader-panel .nl-kv>span:first-child{opacity:.85;flex:0 0 auto}',
+      '#neko-loader-panel .nl-kv>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}',
+      '#neko-loader-panel .nl-note{opacity:.9;margin:4px 0;line-height:1.6}',
+      '#neko-loader-panel .nl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;margin:6px 0;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}',
+      '#neko-loader-panel .nl-row .nl-name{min-width:0;overflow-wrap:anywhere}',
+      '#neko-loader-panel .nl-ver{flex:0 0 auto;background:rgba(137,180,250,.35);border:1px solid rgba(137,180,250,.65);border-radius:999px;padding:1px 9px;font-size:.85em;font-weight:700;white-space:nowrap}',
+      '#neko-loader-panel .nl-green .nl-ver{background:rgba(166,227,161,.25);border-color:rgba(166,227,161,.55)}',
+      '#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:.85em;white-space:nowrap}',
+      '#neko-loader-panel .nl-btn{padding:10px 12px;border-radius:10px;background:rgba(137,180,250,.30);border:1px solid rgba(137,180,250,.70);color:inherit;cursor:pointer;box-shadow:0 0 1px rgba(137,180,250,.8)}',
+      '#neko-loader-panel .nl-btn:active{transform:scale(.98)}',
+      '#neko-loader-panel .nl-btn-main{background:rgba(137,180,250,.55);font-weight:700}',
+      '#neko-loader-panel .nl-input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:rgba(0,0,0,.55);color:inherit;border:1px solid rgba(249,226,175,.60)}',
+      '#neko-loader-panel .nl-status{margin:8px 0;min-height:20px;overflow-wrap:anywhere}',
     ].join('\n');
-    (doc.head || doc.documentElement).appendChild(st);
+    if (!st.parentNode) (doc.head || doc.documentElement).appendChild(st);
   }
   async function fetchTimeout(url, opts = {}, ms = 15000) {
     const ctl = new AbortController();
@@ -794,32 +812,64 @@
     const wrap = doc.createElement('div');
     wrap.id = 'neko-loader-panel';
     wrap.style.cssText = 'position:static;width:100%;box-sizing:border-box';
-    const glow = 'border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);box-shadow:0 0 6px hsl(from var(--SmartThemeQuoteColor,#e18a24) h 45% 82%)';
-    wrap.innerHTML = '<div class="neko-loader-card" style="color:var(--SmartThemeBodyColor,#eee);width:100%;padding:4px 2px 10px;box-sizing:border-box">'
-      + '<div style="font-weight:700;margin-bottom:8px">脚本热更新加载器 ' + LOADER_VER + '（抽屉内展开）</div>'
-      + '<section class="neko-loader-section"><h4>加载器更新</h4><div id="neko-loader-self-status" style="margin-bottom:8px">当前 v' + LOADER_SEMVER + '，更新在这里拉，不用扩展页单个更新、不用刷网页。</div>'
-      + '<div class="neko-loader-row"><button id="neko-loader-self-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">检查加载器新版</button></div></section>'
-      + '<div style="opacity:.85;margin-bottom:6px">来源：' + (loadSource || '未加载') + (currentPack ? ' · 清单 ' + currentPack.manifest.updated : '') + '</div>'
-      + (updateAvailable ? '<div id="neko-loader-update-banner" style="margin-bottom:10px;padding:6px 8px;border:1px solid #d8a723;border-radius:4px">● 有新版清单 ' + esc(updateAvailable) + '，后台自动更新中</div>' : '')
-      + '<div id="neko-loader-last-result" style="opacity:.95;margin-bottom:10px;padding:6px 8px;border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);border-radius:4px">' + esc(lastResultText()) + '</div>'
-      + '<section class="neko-loader-section"><h4>更新</h4><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
+    const glow = 'border:1px solid rgba(137,180,250,.70);box-shadow:0 0 1px rgba(137,180,250,.8)';
+    // v1.7.2 批注图结构：标题居中 / 粉区版本·仓库·最近更新 / 黄区 token / 黄区在用脚本 / 绿区未启用脚本
+    const recentText = (() => {
+      try {
+        const r = JSON.parse(store.getItem(RESULT_KEY) || 'null');
+        if (!r || !r.at) return '暂无记录';
+        const d = new Date(r.at), pad = n => String(n).padStart(2, '0');
+        return pad(d.getFullYear() % 100) + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + '/' + pad(d.getHours()) + '时' + pad(d.getMinutes()) + '分';
+      } catch (e) { return '暂无记录'; }
+    })();
+    const allScripts = currentPack?.manifest?.scripts || [];
+    const gStates = currentPack ? globalEntryStates(allScripts) : null;
+    const enabledScripts = allScripts.filter(x => !gStates || gStates.get(x.slug)?.enabled);
+    const unusedScripts = gStates ? allScripts.filter(x => !gStates.get(x.slug)?.enabled) : [];
+    const scriptRow = (x, unused) => {
+      const st = gStates?.get(x.slug);
+      const state = !unused ? '' : (st?.present ? '已关闭' : (isBrandNew(x.slug, gStates) ? '新脚本·待入全局' : '已删除·不加回'));
+      return '<div class="nl-row"><span class="nl-name">' + esc(x.name) + '</span>'
+        + (state ? '<span class="nl-state">' + state + '</span>' : '')
+        + '<span class="nl-ver">' + esc(x.version || '—') + '</span></div>';
+    };
+    wrap.innerHTML = '<div class="neko-loader-card" style="color:var(--SmartThemeBodyColor,#eee);width:100%;box-sizing:border-box">'
+      + '<div class="nl-title">neko 加载器<span class="nl-title-chip">v' + LOADER_SEMVER + '</span></div>'
+      // 粉区：插件版本 / 仓库版本 / 最近更新 + 更新按钮
+      + '<section class="nl-mod nl-pink"><h4>版本与更新</h4>'
+      + '<div class="nl-kv"><span>插件版本</span><span>v' + LOADER_SEMVER + '</span></div>'
+      + '<div class="nl-kv"><span>仓库版本</span><span>' + esc(currentPack ? currentPack.manifest.updated : '未加载清单') + '</span></div>'
+      + '<div class="nl-kv"><span>最近更新</span><span>' + esc(recentText) + '</span></div>'
+      + '<div class="nl-note">来源：' + esc(loadSource || '未加载') + '</div>'
+      + (updateAvailable ? '<div class="nl-note" id="neko-loader-update-banner">● 有新版清单 ' + esc(updateAvailable) + '，后台自动更新中</div>' : '')
+      + '<div class="nl-note" id="neko-loader-last-result">' + esc(lastResultText()) + '</div>'
+      + '<div class="nl-note" id="neko-loader-self-status">更新在这里拉，不用扩展页单个更新、不用刷网页。</div>'
+      + '<div class="nl-status" id="neko-loader-status"></div>'
       + '<div class="neko-loader-row">'
-      + '<button id="neko-loader-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">立即更新</button>'
-      + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
-      + '<button id="neko-loader-plugins" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">手动拉新插件</button>'
-      + '</div>'
-      + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></section>'
-      + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
-      + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
-      + '</section><section class="neko-loader-section"><h4>脚本版本</h4><div style="margin:4px 0 8px">只显示版本。只更新全局脚本里开启在用的，删掉/关掉的不拉、不加回。</div>'
-      + (() => { const st = currentPack ? globalEntryStates(currentPack.manifest.scripts || []) : null;
-          const shown = (currentPack?.manifest?.scripts || []).filter(x => !st || st.get(x.slug)?.enabled);
-          return shown.length
-            ? '<div class="neko-loader-row">' + shown.map(x => '<span class="neko-loader-script" style="border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 10px"><span>' + esc(x.name) + '</span><b>' + esc(x.version || '') + '</b></span>').join('') + '</div>'
-            : '<div style="opacity:.85">' + (currentPack ? '全局脚本里没有开启在用的 neko 脚本，不拉不加回。' : '还没加载清单，点上面「立即更新」拉取。') + '</div>'; })()
-      + '</section>'
-      + (collectedButtons.length ? '<div style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">脚本按钮</div><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" style="padding:8px 12px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;'+glow+'">'+esc(b.name)+'</button>').join('') + '</div></div>' : '')
-      + (suppressedList().length ? '<div style="margin-top:12px;opacity:.9">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="neko-loader-row" style="margin-top:8px"><button id="neko-loader-restore-old" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">恢复旧条目</button></div>' : '')
+      + '<button id="neko-loader-update" class="nl-btn nl-btn-main">立即更新</button>'
+      + '<button id="neko-loader-self-update" class="nl-btn">检查加载器新版</button>'
+      + '<button id="neko-loader-plugins" class="nl-btn">手动拉新插件</button>'
+      + '</div><div id="neko-loader-plugin-list" style="margin-top:8px"></div></section>'
+      // 黄区：token 填写 + 说明
+      + '<section class="nl-mod nl-yellow"><h4>token 填写处</h4>'
+      + '<input id="neko-loader-token" class="nl-input" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '">'
+      + '<div class="nl-note">token 说明：只读 token，存酒馆服务器随账号同步。</div>'
+      + '<div class="nl-note">电脑贴一次，手机自动读。</div>'
+      + '<div class="nl-note">务必只勾本仓库 Contents 只读。</div>'
+      + '<div class="nl-note">云酒馆站方能看到 settings，别给写权限。</div>'
+      + '<div class="neko-loader-row" style="margin-top:8px"><button id="neko-loader-save" class="nl-btn">保存 token</button></div></section>'
+      // 黄区：在用脚本列表（只显版本，开关归全局）
+      + '<section class="nl-mod nl-yellow"><h4>脚本列表（在用 ' + enabledScripts.length + '）</h4>'
+      + (enabledScripts.length ? enabledScripts.map(x => scriptRow(x, false)).join('')
+        : '<div class="nl-note">' + (currentPack ? '全局脚本里没有开启在用的 neko 脚本，不拉不加回。' : '还没加载清单，点上面「立即更新」拉取。') + '</div>')
+      + '<div class="nl-note">只更新全局脚本里开启在用的。开关去全局脚本里改，这里只显示版本。</div></section>'
+      // 绿区：未启用脚本列表
+      + '<section class="nl-mod nl-green"><h4>未启用的脚本列表（' + unusedScripts.length + '）</h4>'
+      + (unusedScripts.length ? unusedScripts.map(x => scriptRow(x, true)).join('')
+        : '<div class="nl-note">' + (currentPack ? (gStates ? '没有未启用的脚本。' : '全局脚本状态还没就绪，稍后重开面板看。') : '还没加载清单。') + '</div>')
+      + '<div class="nl-note">关掉/删掉的不拉、不跑、不加塞回来。</div></section>'
+      + (collectedButtons.length ? '<section class="nl-mod nl-purple"><h4>脚本按钮</h4><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" class="nl-btn">'+esc(b.name)+'</button>').join('') + '</div></section>' : '')
+      + (suppressedList().length ? '<section class="nl-mod nl-purple"><h4>旧条目</h4><div class="nl-note">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="neko-loader-row"><button id="neko-loader-restore-old" class="nl-btn">恢复旧条目</button></div></section>' : '')
       + '</div>';
     drawerBox.appendChild(wrap);
     const status = wrap.querySelector('#neko-loader-status');

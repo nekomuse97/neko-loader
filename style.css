@@ -1,5 +1,5 @@
 @import url('./fonts/huiwen-font.css');
-/* neko 加载器插件 v1.3：横排守卫 + 汇文明朝体字体名 + 字号跟酒馆。
+/* neko 加载器插件 v1.7.2：横排守卫 + 汇文明朝体字体名 + 字号跟酒馆。
    关键样式 index.js 也会注入一份（自更新只拉 index.js 时不丢），此文件与之保持一致。 */
 #neko-loader-panel, #neko-loader-toast, #neko-loader-badge, #neko-loader-settings {
   font-family: "汇文明朝体", "HuiWenMingChao", "HuiWen MingChao", "Huiwen Mingchao", "汇文 明朝体", var(--mainFontFamily, serif), serif !important;
@@ -45,3 +45,28 @@
 #neko-loader-panel .neko-loader-script:nth-child(7n+5){background:rgba(137,220,235,.18)}
 #neko-loader-panel .neko-loader-script:nth-child(7n+6){background:rgba(137,180,250,.18)}
 #neko-loader-panel .neko-loader-script:nth-child(7n+7){background:rgba(203,166,247,.18)}
+
+/* v1.7.2 糖果分区：粉=版本，黄=token/在用脚本，绿=未启用，蓝=主按钮，紫=附带区 */
+#neko-loader-panel .neko-loader-card{background:rgba(243,139,168,.10);border:1px solid rgba(243,139,168,.45);border-radius:14px;padding:10px}
+#neko-loader-panel .nl-title{position:relative;text-align:center;font-weight:700;font-size:1.15em;padding:4px 64px 10px}
+#neko-loader-panel .nl-title-chip{position:absolute;right:0;top:2px;background:rgba(250,179,135,.85);color:#1e1e2e;border-radius:6px;padding:2px 8px;font-size:.8em;font-weight:700}
+#neko-loader-panel .nl-mod{border-radius:12px;padding:10px 12px;margin:10px 0;border:1px solid}
+#neko-loader-panel .nl-mod>h4{margin:0 0 8px;text-align:center;font-weight:700}
+#neko-loader-panel .nl-pink{background:rgba(243,139,168,.16);border-color:rgba(243,139,168,.55)}
+#neko-loader-panel .nl-yellow{background:rgba(249,226,175,.14);border-color:rgba(249,226,175,.50)}
+#neko-loader-panel .nl-green{background:rgba(166,227,161,.14);border-color:rgba(166,227,161,.50)}
+#neko-loader-panel .nl-purple{background:rgba(203,166,247,.14);border-color:rgba(203,166,247,.50)}
+#neko-loader-panel .nl-kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+#neko-loader-panel .nl-kv>span:first-child{opacity:.85;flex:0 0 auto}
+#neko-loader-panel .nl-kv>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}
+#neko-loader-panel .nl-note{opacity:.9;margin:4px 0;line-height:1.6}
+#neko-loader-panel .nl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;margin:6px 0;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
+#neko-loader-panel .nl-row .nl-name{min-width:0;overflow-wrap:anywhere}
+#neko-loader-panel .nl-ver{flex:0 0 auto;background:rgba(137,180,250,.35);border:1px solid rgba(137,180,250,.65);border-radius:999px;padding:1px 9px;font-size:.85em;font-weight:700;white-space:nowrap}
+#neko-loader-panel .nl-green .nl-ver{background:rgba(166,227,161,.25);border-color:rgba(166,227,161,.55)}
+#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:.85em;white-space:nowrap}
+#neko-loader-panel .nl-btn{padding:10px 12px;border-radius:10px;background:rgba(137,180,250,.30);border:1px solid rgba(137,180,250,.70);color:inherit;cursor:pointer;box-shadow:0 0 1px rgba(137,180,250,.8)}
+#neko-loader-panel .nl-btn:active{transform:scale(.98)}
+#neko-loader-panel .nl-btn-main{background:rgba(137,180,250,.55);font-weight:700}
+#neko-loader-panel .nl-input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:rgba(0,0,0,.55);color:inherit;border:1px solid rgba(249,226,175,.60)}
+#neko-loader-panel .nl-status{margin:8px 0;min-height:20px;overflow-wrap:anywhere}
