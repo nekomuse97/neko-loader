@@ -5,6 +5,7 @@
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
+// v1.7.1：没见过的新脚本首次自动进全局开启+按钮显（word-guard 热更新后 QR 难找根因：v1.7 只拉已开启，新脚本永不入全局）；见过后删掉的记墓碑不加塞，关掉的不复活，夺舍保 enabled/button 并补齐清单按钮。
 // v1.7.0：立即更新只拉全局脚本里开启在用的；全局删掉/关掉的不拉、不跑、不加塞回来，夺舍只换已有条目。
 // v1.6.9：面板脚本区只列版本无勾选（开关归全局），立即更新上移、列表下降。
 // v1.6.8：加载器自更新进面板顶部——开面板查版、NEW 按钮三源拉最高版原地变身不刷新，落盘尝试+缓存 bootstrap+全局壳跨刷新接管，云酒馆不支持单个更新也不用大刷。
@@ -12,8 +13,8 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.7.0';
-  const LOADER_SEMVER = '1.7.0';
+  const LOADER_VER = '插件v1.7.1';
+  const LOADER_SEMVER = '1.7.1';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -428,7 +429,7 @@
     if (!manifest.scripts.length) throw new Error('清单里没有脚本');
     // v1.7.0 只拉全局脚本里开启在用的：删掉/关掉的不下载、不加塞回来（API 未就绪时先全拉，运行前再按全局过滤）。
     const gStates = globalEntryStates(manifest.scripts);
-    if (gStates) manifest.scripts = manifest.scripts.filter(x => gStates.get(x.slug)?.enabled);
+    if (gStates) { markSeen(manifest.scripts.filter(x => gStates.get(x.slug)?.present).map(x => x.slug)); manifest.scripts = manifest.scripts.filter(x => gStates.get(x.slug)?.enabled || isBrandNew(x.slug, gStates)); }
     const cache = readCache();
     const oldBySlug = {};
     (cache?.manifest?.scripts || []).forEach(x => { oldBySlug[x.slug] = x; });
@@ -470,6 +471,13 @@
   function suppressedList() {
     try { return stCtx()?.extensionSettings?.[SUPPRESS_KEY] || []; } catch (e) { return []; }
   }
+  const normName = n => String(n || '').toLowerCase().replace(/[\s·・\-—_（）()【】\[\]]/g, '');
+  function entryMatchesScript(x, sc) {
+    if (!x || x.type !== 'script') return false;
+    if (x.id === 'neko-' + sc.slug) return true;
+    const a = normName(x.name), b = normName(sc.name);
+    return !!a && !!b && (a.startsWith(b) || b.startsWith(a));
+  }
   function suppressOldEntries(pack) {
     try {
       const th = host.TavernHelper || host;
@@ -481,8 +489,11 @@
       // v1.7.0 全局主条目是在用的不压，只压同名重复副本防双跑。
       const hits = [];
       for (const sc of pack.manifest.scripts) {
-        const same = flat.filter(x => x && x.type === 'script' && (x.id === 'neko-' + sc.slug || x.name === sc.name || String(x.name || '').startsWith(sc.name)));
-        const main = same.find(x => x.id === 'neko-' + sc.slug) || same[0];
+        const same = flat.filter(x => entryMatchesScript(x, sc));
+        // 同名只留一条开启：优先 neko-id，其次内容已是新版，其次已开启的第一条；其余副本一律关
+        const main = same.find(x => x.id === 'neko-' + sc.slug)
+          || same.find(x => pack.codes[sc.slug] && x.content === pack.codes[sc.slug])
+          || same.find(x => x.enabled) || same[0];
         same.forEach(x => { if (x !== main && x.enabled) hits.push(x); });
       }
       if (!hits.length) return [];
@@ -494,11 +505,12 @@
         if (c.saveSettingsDebounced) c.saveSettingsDebounced();
       }
       const hitIds = new Set(hits.map(h => h.id));
-      th.updateScriptTreesWith(list => list.map(t => {
-        if (hitIds.has(t.id)) return { ...t, enabled: false };
-        if (Array.isArray(t.scripts)) return { ...t, scripts: t.scripts.map(x => hitIds.has(x.id) ? { ...x, enabled: false } : x) };
-        return t;
-      }), { type: 'global' });
+      const disableDeep = arr => (arr || []).map(t => {
+        let y = hitIds.has(t.id) ? { ...t, enabled: false } : t;
+        if (Array.isArray(y.scripts)) y = { ...y, scripts: disableDeep(y.scripts) };
+        return y;
+      });
+      th.updateScriptTreesWith(list => disableDeep(list), { type: 'global' });
       console.log('[loader] 已禁用同名旧条目', hits.map(h => h.name));
       return hits.map(h => h.name);
     } catch (e) { console.warn('[loader] suppress old entries fail', e); return []; }
@@ -510,6 +522,23 @@
   // v1.6.5 合并：启用/关闭只归酒馆助手全局列表，加载器不再有勾选名单。
   // 每次现读全局 enabled：全局关了不eval不复活，全局重开自动恢复；旧 cfg.disabled 作废清掉。
   // 全局条目状态：API 未就绪返回 null（调用方延后，不把未知当删掉）；就绪则逐脚本 present/enabled。
+  const SEEN_KEY = 'neko_loader_seen_slugs_v1';
+  function seenSlugs() {
+    const out = new Set();
+    try { (JSON.parse(store.getItem(SEEN_KEY) || '[]') || []).forEach(x => out.add(x)); } catch (e) {}
+    try { (stCtx()?.extensionSettings?.[SEEN_KEY] || []).forEach(x => out.add(x)); } catch (e) {}
+    return out;
+  }
+  function markSeen(slugs) {
+    const seen = seenSlugs(); let changed = false;
+    (slugs || []).forEach(x => { if (x && !seen.has(x)) { seen.add(x); changed = true; } });
+    if (!changed) return;
+    const arr = [...seen];
+    try { store.setItem(SEEN_KEY, JSON.stringify(arr)); } catch (e) {}
+    try { const c = stCtx(); if (c && c.extensionSettings) { c.extensionSettings[SEEN_KEY] = arr; if (c.saveSettingsDebounced) c.saveSettingsDebounced(); } } catch (e) {}
+  }
+  // 新脚本判定：全局没有且从没见过=新装首次入全局；见过又没有=已删墓碑不加塞
+  function isBrandNew(slug, states) { return states && !states.get(slug)?.present && !seenSlugs().has(slug); }
   function globalEntryStates(scripts) {
     try {
       const th = host.TavernHelper || host;
@@ -518,7 +547,7 @@
       walk(th.getScriptTrees({type:'global'})||[]);
       const states = new Map();
       for (const s of scripts || []) {
-        const hits=flat.filter(x=>x&&x.type==='script'&&(x.id==='neko-'+s.slug||x.name===s.name||String(x.name||'').startsWith(s.name)));
+        const hits=flat.filter(x=>entryMatchesScript(x,s));
         const main=hits.find(x=>x.id==='neko-'+s.slug)||hits[0];
         states.set(s.slug, { present: !!main, enabled: !!(main && main.enabled !== false), entry: main || null });
       }
@@ -541,12 +570,27 @@
       const walk = list => (list || []).forEach(x => { flat.push(x); if (Array.isArray(x.scripts)) walk(x.scripts); });
       walk(trees);
       const byScript = new Map(); let changed = false;
+      const states = globalEntryStates(pack.manifest.scripts);
+      const additions = [];
       for (const s of pack.manifest.scripts) {
-        const hit = flat.find(x => x && x.type === 'script' && (x.id === 'neko-' + s.slug || x.name === s.name || String(x.name || '').startsWith(s.name)));
-        if (!hit) continue; // 全局没有=已删/没装，不新增
+        const hit = flat.find(x => entryMatchesScript(x, s));
+        if (!hit) {
+          // 没见过的新脚本首次入全局：开启+清单按钮显，QR 立刻找得到；见过又删的不加塞
+          if (isBrandNew(s.slug, states) && pack.codes[s.slug]) {
+            additions.push({ type: 'script', enabled: true, name: s.name, id: 'neko-' + s.slug,
+              content: pack.codes[s.slug], info: s.version || '',
+              button: { enabled: true, buttons: (s.buttons || []).map(name => ({ name, visible: true })) },
+              data: {}, export_with: { data: true, button: true } });
+            changed = true;
+          }
+          continue;
+        }
+        markSeen([s.slug]);
         const enabled = hit.enabled !== false;
         byScript.set(hit.id, { s, enabled });
-        if (pack.codes[s.slug] && (hit.content !== pack.codes[s.slug] || hit.name !== s.name)) changed = true;
+        const btnNames = ((hit.button && hit.button.buttons) || []).map(b => b && b.name);
+        const btnMissing = (s.buttons || []).some(name => !btnNames.includes(name)) || (s.buttons || []).length && hit.button && hit.button.enabled === false;
+        if (pack.codes[s.slug] && (hit.content !== pack.codes[s.slug] || hit.name !== s.name || btnMissing)) changed = true;
       }
       if (!changed) return [];
       const done = [];
@@ -555,13 +599,17 @@
           let y = x;
           if (byScript.has(x.id)) {
             const { s, enabled } = byScript.get(x.id);
-            y = { ...x, name: s.name, content: pack.codes[s.slug], enabled, info: s.version || x.info || '' };
+            const prevBtns = (x.button && Array.isArray(x.button.buttons)) ? x.button.buttons : [];
+            const mergedBtns = [...prevBtns];
+            (s.buttons || []).forEach(name => { if (!mergedBtns.some(b => b && b.name === name)) mergedBtns.push({ name, visible: true }); });
+            y = { ...x, name: s.name, content: pack.codes[s.slug], enabled, info: s.version || x.info || '',
+              button: { ...(x.button || {}), enabled: mergedBtns.length ? true : !!(x.button && x.button.enabled), buttons: mergedBtns } };
             done.push(s.name);
           }
           if (Array.isArray(y.scripts)) y = { ...y, scripts: mapList(y.scripts) };
           return y;
         });
-        return mapList(list); // 只换已有，绝不 push 新条目
+        const out = mapList(list); additions.forEach(a => { out.push(a); done.push(a.name + '（新脚本首次入全局）'); markSeen([a.id.replace(/^neko-/, '')]); }); return out;
       }, { type: 'global' });
       console.log('[loader] 全局列表夺舍', done);
       return done;
@@ -596,7 +644,8 @@
       setTimeout(() => { if (isCurrent() && currentPack === pack) runPack(pack, attempt + 1); }, 1000);
       return ['全局脚本 API 未就绪，延后判定在用脚本'];
     }
-    const offSlugs = new Set(pack.manifest.scripts.filter(s => !gStates?.get(s.slug)?.enabled).map(s => s.slug));
+    if (gStates) markSeen(pack.manifest.scripts.filter(s => gStates.get(s.slug)?.present).map(s => s.slug));
+    const offSlugs = new Set(pack.manifest.scripts.filter(s => !gStates?.get(s.slug)?.enabled && !isBrandNew(s.slug, gStates)).map(s => s.slug));
     if (hasRun) teardown();
     hasRun = true;
     currentPack = pack;
@@ -611,7 +660,7 @@
     const gen = ++runGen;
     setTimeout(() => { if (gen === runGen) { intercepting = false; registerButtons(); } }, 1500);
     registerButtons(); mountQrButton();
-    syncGlobalEntries(pack); [4000,10000].forEach(ms=>setTimeout(() => syncGlobalEntries(pack), ms)); // 酒馆助手 API 可能晚于加载器就绪，延迟补夺舍（已同步则不写）
+    syncGlobalEntries(pack); suppressOldEntries(pack); [4000,10000].forEach(ms=>setTimeout(() => { syncGlobalEntries(pack); suppressOldEntries(pack); }, ms)); // API 晚就绪延迟补夺舍+同名去重（已同步则不写）
     host.__nekoLoader = { version: LOADER_VER, source: loadSource, manifest: pack.manifest, results };
     return results;
   }
