@@ -5,11 +5,11 @@
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
-// v1.1：面板/徽章/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
+// v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.6.6';
+  const LOADER_VER = '插件v1.6.7';
   const REPO = 'nekomuse97/tavern-helper-scripts';
   const BRANCH = 'main';
   const CFG_KEY = 'neko_loader_cfg_v1';
@@ -24,16 +24,14 @@
   const store = (() => { try { return host.localStorage; } catch (e) { return localStorage; } })();
   const cfg = (() => { try { return JSON.parse(store.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; } })();
   cfg.disabled = []; // v1.6.5 旧勾选名单作废，启用关闭归全局列表
-  // 电脑/手机默认都藏悬浮徽章占页面，入口走 QR「热更新」；面板开关可改，存 cfg+服务器同步。
-  // v1.6.6 一次性迁移：旧版桌面默认显示存下的 hideBadge=false 一并清掉，之后面板手动开回不受影响。
-  if (!cfg.badgeDefaultV166) { cfg.hideBadge = true; cfg.badgeDefaultV166 = true; try { store.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
-  const badgeHidden = () => cfg.hideBadge !== undefined ? !!cfg.hideBadge : true;
+  // v1.6.7 徽章悬浮窗彻底删除，入口只走 QR「热更新」+扩展抽屉。
+  delete cfg.hideBadge; delete cfg.badgeDefaultV166;
+  try { document.getElementById('neko-loader-badge')?.remove(); } catch (e) {}
   // v4 服务器侧持久化：extensionSettings 随酒馆 settings.json 存服务器，换设备登录同一酒馆即可读到 token。
   const SERVER_KEY = 'neko_loader_v4';
   const stCtx = () => { try { return host.SillyTavern.getContext(); } catch (e) { return null; } };
   let serverReady = false;
-  // v1.5 守门员修复：酒馆加载中（31%）徽章就守在右下抢首屏。APP_READY 前不显示徽章、
-  // 不注册按钮、不挂设置抽屉、不拉字体/查新；就绪后才一次性挂上。APP_READY 已先行
+  // v1.5 守门员修复：酒馆加载中抢首屏。APP_READY 前不注册按钮、不挂设置抽屉、不拉字体/查新；就绪后才一次性挂上。APP_READY 已先行
   // 触发时靠预加载层消失+设置区已填充判定，20 秒兜底防永远不显示。
   let appReady = false;
   const readyCallbacks = [];
@@ -41,7 +39,7 @@
   function markAppReady() {
     if (appReady) return; appReady = true; host.__nekoAppReady = true;
     readyCallbacks.splice(0).forEach(cb => { try { cb(); } catch (e) {} });
-    renderStatusBadge(); registerButtons(); mountQrButton();
+    registerButtons(); mountQrButton();
   }
   (function watchAppReady() {
     let tries = 0;
@@ -65,7 +63,7 @@
   function syncCfgToServer() {
     try {
       const c = stCtx(); if (!c || !c.extensionSettings) return false;
-      c.extensionSettings[SERVER_KEY] = { token: cfg.token || '', disabled: cfg.disabled, hideBadge: cfg.hideBadge, badgeDefaultV166: cfg.badgeDefaultV166, updatedAt: cfg.updatedAt || Date.now() };
+      c.extensionSettings[SERVER_KEY] = { token: cfg.token || '', disabled: cfg.disabled, updatedAt: cfg.updatedAt || Date.now() };
       serverReady = true;
       if (c.saveSettingsDebounced) c.saveSettingsDebounced();
       return true;
@@ -80,8 +78,6 @@
       if (srv && srv.token) {
         if (cfg.token !== srv.token) {
           cfg.token = srv.token;
-          if (srv.badgeDefaultV166) cfg.badgeDefaultV166 = true;
-          if (srv.hideBadge !== undefined && srv.badgeDefaultV166) cfg.hideBadge = srv.hideBadge;
           cfg.updatedAt = srv.updatedAt || cfg.updatedAt;
           try { store.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
         }
@@ -123,7 +119,7 @@
     const st = doc.createElement('style');
     st.id = 'neko-loader-style';
     st.textContent = [
-      '#neko-loader-panel,#neko-loader-toast,#neko-loader-badge,#neko-loader-settings{font-family:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",var(--mainFontFamily,serif),serif!important;font-size:var(--mainFontSize,15px)!important;line-height:1.5;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}',
+      '#neko-loader-panel,#neko-loader-toast,#neko-loader-settings{font-family:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",var(--mainFontFamily,serif),serif!important;font-size:var(--mainFontSize,15px)!important;line-height:1.5;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}',
       '#neko-loader-panel *,#neko-loader-toast *,#neko-loader-settings *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;font-family:inherit;box-sizing:border-box}',
       '#neko-loader-panel .neko-loader-card{width:100%;min-width:260px;max-width:calc(100vw - 16px)}',
       '#neko-loader-panel .neko-loader-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:8px;width:100%}',
@@ -132,7 +128,6 @@
       '#neko-loader-panel .neko-loader-script b{flex:0 0 auto;white-space:nowrap}',
       '#neko-loader-panel button,#neko-loader-toast button{white-space:nowrap;flex:1 1 118px;min-width:0;min-height:40px;cursor:pointer}',
       '#neko-loader-panel input[type=password]{width:100%}',
-      '#neko-loader-badge{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;width:auto;max-width:calc(100vw - 20px)}',
       '#neko-loader-toast{white-space:normal;word-break:normal;overflow-wrap:anywhere;text-align:left}',
       '#neko-loader-panel .neko-loader-plugin{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;width:100%}',
       '#neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}',
@@ -184,42 +179,17 @@
       // 点方块任意处关（成功/失败都一样），不再只有失败的 × 能点、成功只能干等。
       el.addEventListener('click', close);
       el.addEventListener('touchend', (e) => { e.preventDefault(); close(); }, { passive: false }); // 防关掉后合成 click 穿透点到方块底下的按钮
-      // 超时自动关：成功 6 秒、失败 15 秒（结果另有徽章/面板常驻，不靠方块留档）。
+      // 超时自动关：成功 6 秒、失败 15 秒（结果另有面板常驻，不靠方块留档）。
       // 用原生定时器，子脚本重跑清 tracked timeout 时不会把这个超时误清成永久方块。
       timer = nativeSetTimeout(close, fail ? 15000 : 6000);
       queue.appendChild(el);
     } catch (e) { console.log('[loader]', msg); }
   }
-  // 入口状态徽章常亮：绿=上次成功，红=失败，黄=有新版；点开面板。面板顶部另有常驻上次拉取结果。
   let updateAvailable = '';
-  function renderStatusBadge() {
-    if (badgeHidden()) { doc.getElementById('neko-loader-badge')?.remove(); return; }
-    if (!appReady) return; // 加载中不守门
-    try {
-      ensureStyle();
-      let el = doc.getElementById('neko-loader-badge');
-      if (!el) {
-        el = doc.createElement('button');
-        el.id = 'neko-loader-badge';
-        // 不用 bottom 锚定：酒馆里有脚本给 html 加 transform，fixed 的包含块变成 html 盒子，bottom 会把徽章顶到屏外上方（真酒馆 390 实测 top=-42.5）；改 top:100dvh+上移自身高度，两种环境都贴右下。
-        el.style.cssText = 'position:fixed;right:10px;top:calc(100dvh - 10px);transform:translateY(-100%);max-width:calc(100vw - 20px);white-space:nowrap;z-index:2147483646;padding:4px 10px;border-radius:4px;box-sizing:border-box;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);border:1px solid hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%);box-shadow:0 0 4px rgba(0,0,0,.4);cursor:pointer';
-        el.onclick = () => openPanel();
-        doc.body.appendChild(el);
-      }
-      let ok = null, manifest = '';
-      try { const r = JSON.parse(store.getItem(RESULT_KEY) || 'null'); if (r) { ok = r.ok; manifest = r.manifest || ''; } } catch (e) {}
-      if (updateAvailable) el.textContent = '● 热更新有新版 ' + updateAvailable + '，点立即更新';
-      else if (ok === true) el.textContent = '● 热更新 ' + (manifest || '已拉取');
-      else if (ok === 'notoken') el.textContent = '○ 热更新未填 token，点开填一次';
-      else if (ok === false) el.textContent = '● 热更新失败，点开看';
-      else el.textContent = '○ 热更新';
-    } catch (e) {}
-  }
   // 上次拉取结果常驻本地：不在电脑前错过 toast，关面板再开还能看到成败/时间/清单版
   function recordResult(ok, detail, manifestUpdated) {
     const r = { ok: ok === 'notoken' ? 'notoken' : !!ok, detail: String(detail || ''), manifest: manifestUpdated || '', at: Date.now() };
     try { store.setItem(RESULT_KEY, JSON.stringify(r)); } catch (e) {}
-    renderStatusBadge();
     return r;
   }
   function lastResultText() {
@@ -338,7 +308,7 @@
   if (typeof window.getButtonEvent !== 'function') window.getButtonEvent = (name) => '__neko_btn__' + name;
   if (typeof window.eventOn !== 'function') window.eventOn = (ev, fn) => { if (typeof ev==='string' && ev.startsWith('__neko_btn__')) { const n=ev.slice(12); (buttonHandlers[n]=buttonHandlers[n]||[]).push(fn); } };
   [window.replaceScriptButtons, window.getButtonEvent, window.eventOn].forEach(f=>{ try{ f.__nekoLoaderWrapper = true; }catch(e){} });
-  // QR 栏入口：徽章藏了也能从 QR「热更新」点开面板拉更新（脚本按钮 API 属脚本 iframe，扩展调了不渲染，故直挂 QR 栏）。
+  // QR 栏入口：从 QR「热更新」点开面板拉更新（脚本按钮 API 属脚本 iframe，扩展调了不渲染，故直挂 QR 栏）。
   let qrMountTries = 0;
   function mountQrButton() {
     try {
@@ -367,7 +337,6 @@
     const { replace: origReplace, eventOn: origEventOn, getButtonEvent: origGetButtonEvent } = origFns;
     if (!origReplace || !origEventOn || !origGetButtonEvent) {
       // 插件形态无酒馆助手按钮 API：子脚本按钮收集到加载器面板里点（见 openPanel 脚本按钮区），不重试不常驻
-      renderStatusBadge();
       return true;
     }
     registerRetries = 0;
@@ -640,7 +609,7 @@
       + '<section class="neko-loader-section"><h4>同步</h4><div style="margin-bottom:6px">只读 token（存酒馆服务器随账号同步，电脑贴一次手机自动读；务必只勾本仓库 Contents 只读，云酒馆站方能看到 settings）</div>'
       + '<input id="neko-loader-token" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:4px;background:transparent;color:inherit;' + glow + '">'
       + '</section><section class="neko-loader-section"><h4>脚本</h4><div style="margin:4px 0">脚本已合并进酒馆助手「全局脚本」，启用/关闭去那里开关；这里只拉更新。</div>'
-      + '</section><section class="neko-loader-section"><h4>更新</h4><label class="neko-loader-script"><input type="checkbox" id="neko-loader-show-badge"' + (badgeHidden() ? '' : ' checked') + '> 显示热更新悬浮徽章（电脑/手机默认关，入口走 QR「热更新」）</label><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
+      + '</section><section class="neko-loader-section"><h4>更新</h4><div id="neko-loader-status" style="min-height:20px;margin:10px 0;opacity:.9"></div>'
       + '<div class="neko-loader-row">'
       + '<button id="neko-loader-save" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">保存 token</button>'
       + '<button id="neko-loader-update" style="padding:10px 14px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">立即更新</button>'
@@ -652,8 +621,6 @@
       + '<div id="neko-loader-plugin-list" style="margin-top:12px"></div></section></div>';
     drawerBox.appendChild(wrap);
     const status = wrap.querySelector('#neko-loader-status');
-    const badgeCb = wrap.querySelector('#neko-loader-show-badge');
-    if (badgeCb) badgeCb.onchange = () => { cfg.hideBadge = !badgeCb.checked; saveCfg(); renderStatusBadge(); };
     const readToken = () => {
       const v = wrap.querySelector('#neko-loader-token').value.trim();
       if (v && !v.startsWith('••')) { cfg.token = v; saveCfg(); }
@@ -696,7 +663,6 @@
         const code = await r.text();
         if (!code.includes('neko 加载器插件')) throw new Error('拉到的不是加载器插件，已取消');
         teardown();
-        doc.getElementById('neko-loader-badge')?.remove();
         doc.getElementById('neko-loader-panel')?.remove();
         (0, eval)(code);
         toast('加载器插件本次已更新；刷新后回已装版，落盘要去扩展页点更新', 'success');
@@ -766,7 +732,6 @@
   } catch (e) {}
   // ---- 启动 ----
   registerButtons(); // 先把 QR「热更新」挂上，不等拉取（拉取慢/挂时也能点开填 token）
-  renderStatusBadge();
   // v1.3：首开零拉取只跑缓存不卡输入；宿主稳定后空闲后台自动查新，面板不开也更新。
   let autoChecking = false;
   let lastAutoCheckAt = 0;
@@ -790,7 +755,7 @@
         recordResult(true, '后台自动更新 ' + (lastFetchInfo.changed.length ? lastFetchInfo.changed.join('、') : '清单') + (suppressed.length ? '；已禁用旧条目 ' + suppressed.join('、') : ''), pack.manifest.updated);
       }
     } catch (e) {
-      // 失败保缓存静默：只记面板/徽章，不弹 toast 打扰高强度使用
+      // 失败保缓存静默：只记面板，不弹 toast 打扰高强度使用
       recordResult(false, '后台查新失败：' + e.message + '（缓存照常运行）', currentPack?.manifest?.updated || '');
     } finally { autoChecking = false; }
   }
@@ -817,7 +782,6 @@
     } else {
       loadSource = '未加载（后台自动拉取中，不用开面板）';
       registerButtons();
-      renderStatusBadge();
       scheduleAutoCheck('首装无缓存', 3000);
     }
     // 切回前台且距上次查新超 30 分钟才再查；断网恢复补查一次。非常驻轮询。
@@ -825,7 +789,6 @@
       if (!doc.hidden && Date.now() - lastAutoCheckAt > 30 * 60 * 1000) scheduleAutoCheck('切回前台', 2000);
     });
     host.addEventListener('online', () => scheduleAutoCheck('网络恢复', 2000));
-    host.addEventListener('resize', () => { if (cfg.hideBadge === undefined) renderStatusBadge(); });
   })();
   host.__nekoLoaderAutoCheck = autoCheck;
 })();
