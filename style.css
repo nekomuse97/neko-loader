@@ -179,11 +179,11 @@
 #neko-loader-panel .nl-state { flex: 0 0 auto; opacity: .8; font-size: var(--hy-fs-note); white-space: nowrap; }
 /* 按钮同高、统一一档外发光，不用不同尺寸 */
 #neko-loader-panel button, #neko-loader-toast button {
-  padding: var(--hy-space-2) var(--hy-space-3); min-height: 34px;
+  padding: var(--hy-space-2) 4px; min-height: 34px;
   border: var(--hy-border); border-radius: 7px;
   background: var(--hy-bg); color: var(--SmartThemeBodyColor, #eee);
   font-family: var(--hy-font); font-size: var(--hy-fs-body);
-  box-shadow: var(--hy-glow); cursor: pointer; white-space: nowrap; flex: 1 1 118px; min-width: 0;
+  box-shadow: var(--hy-glow); cursor: pointer; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; flex: 1 1 0; min-width: 0;
 }
 #neko-loader-panel .nl-btn-main { background: var(--hy-hd-blue); font-weight: 700; }
 #neko-loader-panel .nl-btn:active { transform: scale(.98); }
