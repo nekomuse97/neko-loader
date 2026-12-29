@@ -1,72 +1,193 @@
-@import url('./fonts/huiwen-font.css');
-/* neko 加载器插件 v1.7.2：横排守卫 + 汇文明朝体字体名 + 字号跟酒馆。
-   关键样式 index.js 也会注入一份（自更新只拉 index.js 时不丢），此文件与之保持一致。 */
-#neko-loader-panel, #neko-loader-toast, #neko-loader-badge, #neko-loader-settings {
-  font-family: "汇文明朝体", "HuiWenMingChao", "HuiWen MingChao", "Huiwen Mingchao", "汇文 明朝体", var(--mainFontFamily, serif), serif !important;
-  font-size: var(--mainFontSize, 15px) !important;
-  line-height: 1.5;
+/* neko 加载器 Ver1229_3：大模块上下叠、边界明确、等距三档字号；跟随酒馆底色与共享令牌 */
+/* Hy 全站视觉令牌 Ver1229_3：所有脚本窗口/条/面板共用一套间距、字号三档、边界、糖果 7 色。
+   跟随酒馆主题，不写死深底；汇文明朝体只套脚本窗口与条，不强制正文。 */
+:root {
+  --hy-font: "汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;
+  --hy-fs-title: calc(var(--mainFontSize, 15px) * 1.13); /* 第1档：模块标题 */
+  --hy-fs-body:  var(--mainFontSize, 15px);              /* 第2档：正常文字 */
+  --hy-fs-note:  calc(var(--mainFontSize, 15px) * 0.82); /* 第3档：小字说明 */
+  --hy-space-1: 4px;
+  --hy-space-2: 8px;
+  --hy-space-3: 12px;
+  --hy-space-4: 16px;
+  --hy-radius: 10px;
+  --hy-border: 1px solid var(--SmartThemeBorderColor, #555);
+  --hy-glow: 0 0 1px color-mix(in srgb, var(--SmartThemeQuoteColor, #e18a24) 45%, #fff);
+  --hy-pink:   #f38ba8;
+  --hy-orange: #fab387;
+  --hy-brown:  #a88b7d;
+  --hy-green:  #a6e3a1;
+  --hy-blue:   #89b4fa;
+  --hy-mauve:  #cba6f7;
+  --hy-red:    #e05252;
+  --hy-bg: var(--SmartThemeBlurTintColor, #222);
+  --hy-bg-back: var(--SmartThemeBGColor, #141110);
+  --hy-line: color-mix(in srgb, var(--SmartThemeBorderColor, #555) 55%, var(--hy-pink) 45%);
+  /* 统一模块底色：跟随酒馆底色，糖果色 16% 明度降饱和 */
+  --hy-mod-pink:   color-mix(in srgb, var(--hy-bg) 84%, var(--hy-pink) 16%);
+  --hy-mod-orange: color-mix(in srgb, var(--hy-bg) 84%, var(--hy-orange) 16%);
+  --hy-mod-brown:  color-mix(in srgb, var(--hy-bg) 84%, var(--hy-brown) 16%);
+  --hy-mod-green:  color-mix(in srgb, var(--hy-bg) 84%, var(--hy-green) 16%);
+  --hy-mod-blue:   color-mix(in srgb, var(--hy-bg) 84%, var(--hy-blue) 16%);
+  --hy-mod-mauve:  color-mix(in srgb, var(--hy-bg) 84%, var(--hy-mauve) 16%);
+  --hy-mod-red:    color-mix(in srgb, var(--hy-bg) 84%, var(--hy-red) 16%);
+  /* 标题条 26% */
+  --hy-hd-pink:   color-mix(in srgb, var(--hy-bg) 74%, var(--hy-pink) 26%);
+  --hy-hd-orange: color-mix(in srgb, var(--hy-bg) 74%, var(--hy-orange) 26%);
+  --hy-hd-brown:  color-mix(in srgb, var(--hy-bg) 74%, var(--hy-brown) 26%);
+  --hy-hd-green:  color-mix(in srgb, var(--hy-bg) 74%, var(--hy-green) 26%);
+  --hy-hd-blue:   color-mix(in srgb, var(--hy-bg) 74%, var(--hy-blue) 26%);
+  --hy-hd-mauve:  color-mix(in srgb, var(--hy-bg) 74%, var(--hy-mauve) 26%);
+  --hy-hd-red:    color-mix(in srgb, var(--hy-bg) 74%, var(--hy-red) 26%);
+}
+/* 通用大模块：整面底色 + 明确边界 + 标题条 + 内容区；不用外发光撑结构 */
+.hy-mod {
+  border: var(--hy-border);
+  border-radius: var(--hy-radius);
+  margin: 0 0 var(--hy-space-3);
+  background: var(--hy-mod-blue);
+  overflow: hidden;
+}
+.hy-mod > .hy-hd, .hy-mod > h4, .hy-mod > summary {
+  margin: 0;
+  padding: var(--hy-space-2) var(--hy-space-3);
+  text-align: center;
+  font-size: var(--hy-fs-title);
+  font-weight: 700;
+  border-bottom: var(--hy-border);
+  background: var(--hy-hd-blue);
+  color: var(--SmartThemeBodyColor, #eee);
+}
+.hy-mod > .hy-bd, .hy-mod > .hy-body {
+  padding: var(--hy-space-3);
+  font-size: var(--hy-fs-body);
+  line-height: 1.55;
+}
+.hy-note { font-size: var(--hy-fs-note); opacity: .82; line-height: 1.55; margin: var(--hy-space-1) 0; }
+.hy-row { display: flex; gap: var(--hy-space-2); flex-wrap: wrap; align-items: center; }
+.hy-btn {
+  padding: var(--hy-space-2) var(--hy-space-3);
+  min-height: 34px;
+  border: var(--hy-border);
+  border-radius: 7px;
+  background: var(--hy-bg);
+  color: var(--SmartThemeBodyColor, #eee);
+  font-family: var(--hy-font);
+  font-size: var(--hy-fs-body);
+  box-shadow: var(--hy-glow);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hy-input, .hy-mod input, .hy-mod select {
+  width: 100%;
+  padding: var(--hy-space-2) var(--hy-space-3);
+  border: var(--hy-border);
+  border-radius: 7px;
+  background: var(--hy-bg-back);
+  color: var(--SmartThemeBodyColor, #eee);
+  font-family: var(--hy-font);
+  font-size: var(--hy-fs-body);
+  box-sizing: border-box;
+}
+
+#neko-loader-panel, #neko-loader-toast, #neko-loader-settings {
+  font-family: var(--hy-font);
+  font-size: var(--hy-fs-body);
+  line-height: 1.55;
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
   direction: ltr;
+  color: var(--SmartThemeBodyColor, #eee);
 }
 #neko-loader-panel *, #neko-loader-toast *, #neko-loader-settings * {
+  box-sizing: border-box;
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
   direction: ltr;
   font-family: inherit;
-  box-sizing: border-box;
 }
-#neko-loader-panel .neko-loader-card { width: 100%; min-width: 260px; max-width: calc(100vw - 16px); }
-#neko-loader-panel .neko-loader-row { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; gap: 8px; width: 100%; }
-#neko-loader-panel .neko-loader-script { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 8px; flex: 1 1 210px; min-width: 0; padding: 6px 0; white-space: normal; word-break: normal; overflow-wrap: anywhere; cursor: pointer; }
-#neko-loader-panel .neko-loader-script input[type=checkbox] { flex: 0 0 auto; width: auto; margin: 0; }
-#neko-loader-panel .neko-loader-script b { flex: 0 0 auto; white-space: nowrap; }
-#neko-loader-panel button, #neko-loader-toast button { white-space: nowrap; flex: 1 1 118px; min-width: 0; min-height: 40px; cursor: pointer; }
-#neko-loader-panel input[type=password] { width: 100%; }
-#neko-loader-badge { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; width: auto; max-width: calc(100vw - 20px); }
-#neko-loader-toast { white-space: normal; word-break: normal; overflow-wrap: anywhere; text-align: left; }
-#neko-loader-panel .neko-loader-plugin { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; width: 100%; }
+#neko-loader-panel .neko-loader-card {
+  width: 100%; max-width: calc(100vw - 16px);
+  background: var(--hy-mod-pink);
+  border: var(--hy-border);
+  border-radius: var(--hy-radius);
+  padding: var(--hy-space-3);
+  margin: 0 auto;
+}
+/* 顶栏：插件名居中，右边更新小按钮 */
+#neko-loader-panel .nl-title {
+  position: relative; text-align: center;
+  font-size: var(--hy-fs-title); font-weight: 700;
+  padding: var(--hy-space-2) 84px var(--hy-space-3);
+  border-bottom: var(--hy-border);
+}
+#neko-loader-panel .nl-title-chip {
+  position: absolute; right: 0; top: var(--hy-space-1);
+  background: var(--hy-hd-orange);
+  border: var(--hy-border); border-radius: 7px;
+  padding: 2px 8px; font-size: var(--hy-fs-note); font-weight: 700;
+}
+/* 大模块：整面底色 + 标题条 + 内容区，间距统一 */
+#neko-loader-panel .nl-mod {
+  border: var(--hy-border);
+  border-radius: var(--hy-radius);
+  margin: 0 0 var(--hy-space-3);
+  overflow: hidden;
+  background: var(--hy-mod-blue);
+}
+#neko-loader-panel .nl-mod > h4 {
+  margin: 0;
+  padding: var(--hy-space-2) var(--hy-space-3);
+  text-align: center;
+  font-size: var(--hy-fs-title); font-weight: 700;
+  border-bottom: var(--hy-border);
+  background: var(--hy-hd-blue);
+}
+#neko-loader-panel .nl-pink   { background: var(--hy-mod-pink); }
+#neko-loader-panel .nl-pink>h4   { background: var(--hy-hd-pink); }
+#neko-loader-panel .nl-yellow { background: var(--hy-mod-orange); }
+#neko-loader-panel .nl-yellow>h4 { background: var(--hy-hd-orange); }
+#neko-loader-panel .nl-green  { background: var(--hy-mod-green); }
+#neko-loader-panel .nl-green>h4  { background: var(--hy-hd-green); }
+#neko-loader-panel .nl-purple { background: var(--hy-mod-mauve); }
+#neko-loader-panel .nl-purple>h4 { background: var(--hy-hd-mauve); }
+#neko-loader-panel .nl-mod .nl-kv, #neko-loader-panel .nl-mod .nl-note,
+#neko-loader-panel .nl-mod .nl-status, #neko-loader-panel .nl-mod .neko-loader-row {
+  padding-left: var(--hy-space-3); padding-right: var(--hy-space-3);
+}
+#neko-loader-panel .nl-kv { display: flex; justify-content: space-between; gap: var(--hy-space-2); padding-top: var(--hy-space-1); padding-bottom: var(--hy-space-1); font-size: var(--hy-fs-body); }
+#neko-loader-panel .nl-kv > span:first-child { opacity: .85; flex: 0 0 auto; }
+#neko-loader-panel .nl-kv > span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+#neko-loader-panel .nl-note { font-size: var(--hy-fs-note); opacity: .85; margin: var(--hy-space-1) 0; line-height: 1.55; }
+#neko-loader-panel .nl-status { margin: var(--hy-space-2) var(--hy-space-3); min-height: 20px; overflow-wrap: anywhere; }
+#neko-loader-panel .neko-loader-row { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: var(--hy-space-2); align-items: center; width: 100%; margin: var(--hy-space-2) 0; }
+/* 脚本行：一条一行，名称 + Ver，无勾选框，左边缘对齐 */
+#neko-loader-panel .nl-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--hy-space-2);
+  padding: var(--hy-space-2) var(--hy-space-3); margin: var(--hy-space-1) var(--hy-space-3);
+  border: var(--hy-border); border-radius: 7px;
+  background: var(--hy-bg-back);
+  font-size: var(--hy-fs-body);
+}
+#neko-loader-panel .nl-row .nl-name { min-width: 0; overflow-wrap: anywhere; flex: 1 1 auto; text-align: left; }
+#neko-loader-panel .nl-ver {
+  flex: 0 0 auto; white-space: nowrap;
+  background: var(--hy-hd-blue); border: var(--hy-border); border-radius: 999px;
+  padding: 1px 9px; font-size: var(--hy-fs-note); font-weight: 700;
+}
+#neko-loader-panel .nl-green .nl-ver { background: var(--hy-hd-green); }
+#neko-loader-panel .nl-state { flex: 0 0 auto; opacity: .8; font-size: var(--hy-fs-note); white-space: nowrap; }
+/* 按钮同高、统一一档外发光，不用不同尺寸 */
+#neko-loader-panel button, #neko-loader-toast button {
+  padding: var(--hy-space-2) var(--hy-space-3); min-height: 34px;
+  border: var(--hy-border); border-radius: 7px;
+  background: var(--hy-bg); color: var(--SmartThemeBodyColor, #eee);
+  font-family: var(--hy-font); font-size: var(--hy-fs-body);
+  box-shadow: var(--hy-glow); cursor: pointer; white-space: nowrap; flex: 1 1 118px; min-width: 0;
+}
+#neko-loader-panel .nl-btn-main { background: var(--hy-hd-blue); font-weight: 700; }
+#neko-loader-panel .nl-btn:active { transform: scale(.98); }
+#neko-loader-panel .nl-input { width: 100%; margin: 0 var(--hy-space-3); border-color: var(--hy-hd-orange); }
+#neko-loader-panel .neko-loader-plugin { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; justify-content: space-between; gap: var(--hy-space-2); padding: var(--hy-space-2) var(--hy-space-3); width: 100%; }
 #neko-loader-panel .neko-loader-plugin > span { min-width: 0; overflow-wrap: anywhere; }
-#neko-loader-panel .neko-loader-plugin button { flex: 0 0 auto; }
-#neko-loader-open{width:auto!important;min-width:180px;white-space:nowrap!important;writing-mode:horizontal-tb!important;padding:8px 18px}
-#toast-container{top:64px!important}
-.neko-loader-section{border:1px solid var(--SmartThemeBorderColor,#555);border-radius:10px;margin:10px 0;overflow:hidden}
-.neko-loader-section>h4{margin:0;padding:8px 12px;background:color-mix(in srgb,var(--SmartThemeQuoteColor,#e8912d) 18%,transparent);color:var(--SmartThemeBodyColor)}
-.neko-loader-section>div{padding:10px 12px}
-#neko-loader-panel,#neko-loader-panel *{user-select:none!important;-webkit-user-select:none!important}
-#neko-loader-panel input,#neko-loader-panel textarea{user-select:text!important;-webkit-user-select:text!important}
-#toast-container{z-index:2147483647!important;top:64px!important}
-#neko-loader-panel .neko-loader-card{border:1px solid var(--SmartThemeQuoteColor,#d97706);border-radius:12px;padding:12px}
-#neko-loader-panel .neko-loader-script{border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px;margin:4px}
-#neko-loader-panel .neko-loader-script:nth-child(7n+1){background:rgba(243,139,168,.18)}
-#neko-loader-panel .neko-loader-script:nth-child(7n+2){background:rgba(250,179,135,.18)}
-#neko-loader-panel .neko-loader-script:nth-child(7n+3){background:rgba(249,226,175,.18)}
-#neko-loader-panel .neko-loader-script:nth-child(7n+4){background:rgba(166,227,161,.18)}
-#neko-loader-panel .neko-loader-script:nth-child(7n+5){background:rgba(137,220,235,.18)}
-#neko-loader-panel .neko-loader-script:nth-child(7n+6){background:rgba(137,180,250,.18)}
-#neko-loader-panel .neko-loader-script:nth-child(7n+7){background:rgba(203,166,247,.18)}
-
-/* v1.7.2 糖果分区：粉=版本，黄=token/在用脚本，绿=未启用，蓝=主按钮，紫=附带区 */
-#neko-loader-panel .neko-loader-card{background:rgba(243,139,168,.10);border:1px solid rgba(243,139,168,.45);border-radius:14px;padding:10px}
-#neko-loader-panel .nl-title{position:relative;text-align:center;font-weight:700;font-size:1.15em;padding:4px 64px 10px}
-#neko-loader-panel .nl-title-chip{position:absolute;right:0;top:2px;background:rgba(250,179,135,.85);color:#1e1e2e;border-radius:6px;padding:2px 8px;font-size:.8em;font-weight:700}
-#neko-loader-panel .nl-mod{border-radius:12px;padding:10px 12px;margin:10px 0;border:1px solid}
-#neko-loader-panel .nl-mod>h4{margin:0 0 8px;text-align:center;font-weight:700}
-#neko-loader-panel .nl-pink{background:rgba(243,139,168,.16);border-color:rgba(243,139,168,.55)}
-#neko-loader-panel .nl-yellow{background:rgba(249,226,175,.14);border-color:rgba(249,226,175,.50)}
-#neko-loader-panel .nl-green{background:rgba(166,227,161,.14);border-color:rgba(166,227,161,.50)}
-#neko-loader-panel .nl-purple{background:rgba(203,166,247,.14);border-color:rgba(203,166,247,.50)}
-#neko-loader-panel .nl-kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
-#neko-loader-panel .nl-kv>span:first-child{opacity:.85;flex:0 0 auto}
-#neko-loader-panel .nl-kv>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}
-#neko-loader-panel .nl-note{opacity:.9;margin:4px 0;line-height:1.6}
-#neko-loader-panel .nl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;margin:6px 0;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
-#neko-loader-panel .nl-row .nl-name{min-width:0;overflow-wrap:anywhere}
-#neko-loader-panel .nl-ver{flex:0 0 auto;background:rgba(137,180,250,.35);border:1px solid rgba(137,180,250,.65);border-radius:999px;padding:1px 9px;font-size:.85em;font-weight:700;white-space:nowrap}
-#neko-loader-panel .nl-green .nl-ver{background:rgba(166,227,161,.25);border-color:rgba(166,227,161,.55)}
-#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:.85em;white-space:nowrap}
-#neko-loader-panel .nl-btn{padding:10px 12px;border-radius:10px;background:rgba(137,180,250,.30);border:1px solid rgba(137,180,250,.70);color:inherit;cursor:pointer;box-shadow:0 0 1px rgba(137,180,250,.8)}
-#neko-loader-panel .nl-btn:active{transform:scale(.98)}
-#neko-loader-panel .nl-btn-main{background:rgba(137,180,250,.55);font-weight:700}
-#neko-loader-panel .nl-input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:rgba(0,0,0,.55);color:inherit;border:1px solid rgba(249,226,175,.60)}
-#neko-loader-panel .nl-status{margin:8px 0;min-height:20px;overflow-wrap:anywhere}
+#neko-loader-toast { white-space: normal; word-break: normal; overflow-wrap: anywhere; text-align: left; }

@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "nekomuse97",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "homePage": "https://github.com/nekomuse97/neko-loader",
   "description": "neko 脚本/插件加载器：面板糖果分区（粉版本/黄token与在用脚本/绿未启用）、面板内自更新原地变身不刷新、只更新全局开启在用的+新脚本首次入全局开启显按钮（删过不加回）、首开跑缓存、空闲后台自动查新只拉变的、汇文明朝体、token 服务器同步跨设备。"
 }

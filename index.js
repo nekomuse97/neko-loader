@@ -14,8 +14,8 @@
 // v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = '插件v1.7.3';
-  const LOADER_SEMVER = '1.7.3';
+  const LOADER_VER = 'Ver1229_3';
+  const LOADER_SEMVER = '1.7.4';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -142,43 +142,37 @@
   function ensureStyle() {
     const st = doc.getElementById('neko-loader-style') || doc.createElement('style');
     st.id = 'neko-loader-style';
+    // Ver1229_3 运行时内联样式与 shared/hy-tokens.css、loader/style.css 同口径
     st.textContent = [
-      '#neko-loader-panel,#neko-loader-toast,#neko-loader-settings{font-family:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",var(--mainFontFamily,serif),serif!important;font-size:var(--mainFontSize,15px)!important;line-height:1.5;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}',
+      ':root{--hy-font:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;--hy-space-1:4px;--hy-space-2:8px;--hy-space-3:12px;--hy-space-4:16px;--hy-radius:10px;--hy-border:1px solid var(--SmartThemeBorderColor,#555);--hy-glow:0 0 1px color-mix(in srgb,var(--SmartThemeQuoteColor,#e18a24) 45%,#fff);--hy-fs-title:calc(var(--mainFontSize,15px)*1.13);--hy-fs-body:var(--mainFontSize,15px);--hy-fs-note:calc(var(--mainFontSize,15px)*0.82);--hy-bg:var(--SmartThemeBlurTintColor,#222);--hy-bg-back:var(--SmartThemeBGColor,#141110);--hy-pink:#f38ba8;--hy-orange:#fab387;--hy-brown:#a88b7d;--hy-green:#a6e3a1;--hy-blue:#89b4fa;--hy-mauve:#cba6f7;--hy-red:#e05252;--hy-mod-pink:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-pink) 16%);--hy-mod-orange:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-orange) 16%);--hy-mod-green:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-green) 16%);--hy-mod-blue:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-blue) 16%);--hy-mod-mauve:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-mauve) 16%);--hy-hd-pink:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-pink) 26%);--hy-hd-orange:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-orange) 26%);--hy-hd-green:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-green) 26%);--hy-hd-blue:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-blue) 26%);--hy-hd-mauve:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-mauve) 26%)}',
+      '#neko-loader-panel,#neko-loader-toast,#neko-loader-settings{font-family:var(--hy-font);font-size:var(--hy-fs-body);line-height:1.55;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;color:var(--SmartThemeBodyColor,#eee)}',
       '#neko-loader-panel *,#neko-loader-toast *,#neko-loader-settings *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;font-family:inherit;box-sizing:border-box}',
-      '#neko-loader-panel .neko-loader-card{width:100%;min-width:260px;max-width:calc(100vw - 16px)}',
-      '#neko-loader-panel .neko-loader-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:8px;width:100%}',
-      '#neko-loader-panel .neko-loader-script{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:8px;flex:1 1 210px;min-width:0;padding:6px 0;white-space:normal;word-break:normal;overflow-wrap:anywhere;cursor:pointer}',
-      '#neko-loader-panel .neko-loader-script b{flex:0 0 auto;white-space:nowrap}',
-      '#neko-loader-panel button,#neko-loader-toast button{white-space:nowrap;flex:1 1 118px;min-width:0;min-height:40px;cursor:pointer}',
-      '#neko-loader-panel input[type=password]{width:100%}',
-      '#neko-loader-toast{white-space:normal;word-break:normal;overflow-wrap:anywhere;text-align:left}',
-      '#neko-loader-panel .neko-loader-plugin{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;width:100%}',
+      '#neko-loader-panel .neko-loader-card{width:100%;max-width:calc(100vw - 16px);background:var(--hy-mod-pink);border:var(--hy-border);border-radius:var(--hy-radius);padding:var(--hy-space-3);margin:0 auto}',
+      '#neko-loader-panel .nl-title{position:relative;text-align:center;font-size:var(--hy-fs-title);font-weight:700;padding:var(--hy-space-2) 84px var(--hy-space-3);border-bottom:var(--hy-border)}',
+      '#neko-loader-panel .nl-title-chip{position:absolute;right:0;top:var(--hy-space-1);background:var(--hy-hd-orange);border:var(--hy-border);border-radius:7px;padding:2px 8px;font-size:var(--hy-fs-note);font-weight:700}',
+      '#neko-loader-panel .nl-mod{border:var(--hy-border);border-radius:var(--hy-radius);margin:0 0 var(--hy-space-3);overflow:hidden;background:var(--hy-mod-blue)}',
+      '#neko-loader-panel .nl-mod>h4{margin:0;padding:var(--hy-space-2) var(--hy-space-3);text-align:center;font-size:var(--hy-fs-title);font-weight:700;border-bottom:var(--hy-border);background:var(--hy-hd-blue)}',
+      '#neko-loader-panel .nl-pink{background:var(--hy-mod-pink)}#neko-loader-panel .nl-pink>h4{background:var(--hy-hd-pink)}',
+      '#neko-loader-panel .nl-yellow{background:var(--hy-mod-orange)}#neko-loader-panel .nl-yellow>h4{background:var(--hy-hd-orange)}',
+      '#neko-loader-panel .nl-green{background:var(--hy-mod-green)}#neko-loader-panel .nl-green>h4{background:var(--hy-hd-green)}',
+      '#neko-loader-panel .nl-purple{background:var(--hy-mod-mauve)}#neko-loader-panel .nl-purple>h4{background:var(--hy-hd-mauve)}',
+      '#neko-loader-panel .nl-kv,#neko-loader-panel .nl-note,#neko-loader-panel .nl-status,#neko-loader-panel .neko-loader-row{padding-left:var(--hy-space-3);padding-right:var(--hy-space-3)}',
+      '#neko-loader-panel .nl-kv{display:flex;justify-content:space-between;gap:var(--hy-space-2);padding-top:var(--hy-space-1);padding-bottom:var(--hy-space-1)}',
+      '#neko-loader-panel .nl-kv>span:first-child{opacity:.85;flex:0 0 auto}#neko-loader-panel .nl-kv>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}',
+      '#neko-loader-panel .nl-note{font-size:var(--hy-fs-note);opacity:.85;margin:var(--hy-space-1) 0}',
+      '#neko-loader-panel .nl-status{margin:var(--hy-space-2) var(--hy-space-3);min-height:20px;overflow-wrap:anywhere}',
+      '#neko-loader-panel .neko-loader-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:var(--hy-space-2);align-items:center;width:100%;margin:var(--hy-space-2) 0}',
+      '#neko-loader-panel .nl-row{display:flex;align-items:center;justify-content:space-between;gap:var(--hy-space-2);padding:var(--hy-space-2) var(--hy-space-3);margin:var(--hy-space-1) var(--hy-space-3);border:var(--hy-border);border-radius:7px;background:var(--hy-bg-back)}',
+      '#neko-loader-panel .nl-row .nl-name{min-width:0;overflow-wrap:anywhere;flex:1 1 auto;text-align:left}',
+      '#neko-loader-panel .nl-ver{flex:0 0 auto;background:var(--hy-hd-blue);border:var(--hy-border);border-radius:999px;padding:1px 9px;font-size:var(--hy-fs-note);font-weight:700;white-space:nowrap}',
+      '#neko-loader-panel .nl-green .nl-ver{background:var(--hy-hd-green)}',
+      '#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:var(--hy-fs-note);white-space:nowrap}',
+      '#neko-loader-panel button,#neko-loader-toast button{padding:var(--hy-space-2) var(--hy-space-3);min-height:34px;border:var(--hy-border);border-radius:7px;background:var(--hy-bg);color:var(--SmartThemeBodyColor,#eee);font-family:var(--hy-font);font-size:var(--hy-fs-body);box-shadow:var(--hy-glow);cursor:pointer;white-space:nowrap;flex:1 1 118px;min-width:0}',
+      '#neko-loader-panel .nl-btn-main{background:var(--hy-hd-blue);font-weight:700}#neko-loader-panel .nl-btn:active{transform:scale(.98)}',
+      '#neko-loader-panel .nl-input{width:100%;margin:0 var(--hy-space-3);border:var(--hy-border);border-radius:7px;background:var(--hy-bg-back);color:inherit;padding:var(--hy-space-2) var(--hy-space-3)}',
+      '#neko-loader-panel .neko-loader-plugin{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:var(--hy-space-2);padding:var(--hy-space-2) var(--hy-space-3);width:100%}',
       '#neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}',
-      '#neko-loader-panel .neko-loader-plugin button{flex:0 0 auto}',
-      // v1.7.2 糖果分区：粉=版本，黄=token/在用脚本，绿=未启用，蓝=主按钮，紫=附带区
-      '#neko-loader-panel .neko-loader-card{background:rgba(243,139,168,.10);border:1px solid rgba(243,139,168,.45);border-radius:14px;padding:10px}',
-      '#neko-loader-panel .nl-title{position:relative;text-align:center;font-weight:700;font-size:1.15em;padding:4px 64px 10px}',
-      '#neko-loader-panel .nl-title-chip{position:absolute;right:0;top:2px;background:rgba(250,179,135,.85);color:#1e1e2e;border-radius:6px;padding:2px 8px;font-size:.8em;font-weight:700}',
-      '#neko-loader-panel .nl-mod{border-radius:12px;padding:10px 12px;margin:10px 0;border:1px solid}',
-      '#neko-loader-panel .nl-mod>h4{margin:0 0 8px;text-align:center;font-weight:700}',
-      '#neko-loader-panel .nl-pink{background:rgba(243,139,168,.16);border-color:rgba(243,139,168,.55)}',
-      '#neko-loader-panel .nl-yellow{background:rgba(249,226,175,.14);border-color:rgba(249,226,175,.50)}',
-      '#neko-loader-panel .nl-green{background:rgba(166,227,161,.14);border-color:rgba(166,227,161,.50)}',
-      '#neko-loader-panel .nl-purple{background:rgba(203,166,247,.14);border-color:rgba(203,166,247,.50)}',
-      '#neko-loader-panel .nl-kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0}',
-      '#neko-loader-panel .nl-kv>span:first-child{opacity:.85;flex:0 0 auto}',
-      '#neko-loader-panel .nl-kv>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}',
-      '#neko-loader-panel .nl-note{opacity:.9;margin:4px 0;line-height:1.6}',
-      '#neko-loader-panel .nl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;margin:6px 0;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}',
-      '#neko-loader-panel .nl-row .nl-name{min-width:0;overflow-wrap:anywhere}',
-      '#neko-loader-panel .nl-ver{flex:0 0 auto;background:rgba(137,180,250,.35);border:1px solid rgba(137,180,250,.65);border-radius:999px;padding:1px 9px;font-size:.85em;font-weight:700;white-space:nowrap}',
-      '#neko-loader-panel .nl-green .nl-ver{background:rgba(166,227,161,.25);border-color:rgba(166,227,161,.55)}',
-      '#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:.85em;white-space:nowrap}',
-      '#neko-loader-panel .nl-btn{padding:10px 12px;border-radius:10px;background:rgba(137,180,250,.30);border:1px solid rgba(137,180,250,.70);color:inherit;cursor:pointer;box-shadow:0 0 1px rgba(137,180,250,.8)}',
-      '#neko-loader-panel .nl-btn:active{transform:scale(.98)}',
-      '#neko-loader-panel .nl-btn-main{background:rgba(137,180,250,.55);font-weight:700}',
-      '#neko-loader-panel .nl-input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:rgba(0,0,0,.55);color:inherit;border:1px solid rgba(249,226,175,.60)}',
-      '#neko-loader-panel .nl-status{margin:8px 0;min-height:20px;overflow-wrap:anywhere}',
+      '#neko-loader-toast{white-space:normal;word-break:normal;overflow-wrap:anywhere;text-align:left}',
     ].join('\n');
     if (!st.parentNode) (doc.head || doc.documentElement).appendChild(st);
   }
@@ -466,11 +460,25 @@
     try { return stCtx()?.extensionSettings?.[SUPPRESS_KEY] || []; } catch (e) { return []; }
   }
   const normName = n => String(n || '').toLowerCase().replace(/[\s·・\-—_（）()【】\[\]]/g, '');
-  function entryMatchesScript(x, sc) {
+  // Ver1229_3 认内容哈希不认名字：先按 slug id / 内容 sha16 / 清单 sha256 认，
+  // 名字只作最后兜底；改名后内容哈希不变，仍原地夺舍不另塞新条目。
+  function entryMatchesScript(x, sc, pack) {
     if (!x || x.type !== 'script') return false;
     if (x.id === 'neko-' + sc.slug) return true;
+    const code = pack && pack.codes && pack.codes[sc.slug];
+    const sha = sc && sc.sha256;
+    if (code && x.content) {
+      if (x.content === code) return true;
+      const head = String(code).slice(0, 160), xHead = String(x.content).slice(0, 160);
+      if (head && xHead === head) return true; // 头部版本注释变了也能凭主体命中
+    }
+    if (sha && x.info && String(x.info).includes(sha)) return true;
     const a = normName(x.name), b = normName(sc.name);
     return !!a && !!b && (a.startsWith(b) || b.startsWith(a));
+  }
+  async function contentDigest(text) {
+    if (!text) return '';
+    return sha16(text);
   }
   function suppressOldEntries(pack) {
     try {
@@ -483,7 +491,7 @@
       // v1.7.0 全局主条目是在用的不压，只压同名重复副本防双跑。
       const hits = [];
       for (const sc of pack.manifest.scripts) {
-        const same = flat.filter(x => entryMatchesScript(x, sc));
+        const same = flat.filter(x => entryMatchesScript(x, sc, pack));
         // 同名只留一条开启：优先 neko-id，其次内容已是新版，其次已开启的第一条；其余副本一律关
         const main = same.find(x => x.id === 'neko-' + sc.slug)
           || same.find(x => pack.codes[sc.slug] && x.content === pack.codes[sc.slug])
@@ -541,7 +549,7 @@
       walk(th.getScriptTrees({type:'global'})||[]);
       const states = new Map();
       for (const s of scripts || []) {
-        const hits=flat.filter(x=>entryMatchesScript(x,s));
+        const hits=flat.filter(x=>entryMatchesScript(x,s,currentPack));
         const main=hits.find(x=>x.id==='neko-'+s.slug)||hits[0];
         states.set(s.slug, { present: !!main, enabled: !!(main && main.enabled !== false), entry: main || null });
       }
@@ -567,7 +575,7 @@
       const states = globalEntryStates(pack.manifest.scripts);
       const additions = [];
       for (const s of pack.manifest.scripts) {
-        const hit = flat.find(x => entryMatchesScript(x, s));
+        const hit = flat.find(x => entryMatchesScript(x, s, pack));
         if (!hit) {
           // 没见过的新脚本首次入全局：开启+清单按钮显，QR 立刻找得到；见过又删的不加塞
           if (isBrandNew(s.slug, states) && pack.codes[s.slug]) {
@@ -810,10 +818,10 @@
         + '<span class="nl-ver">' + esc(x.version || '—') + '</span></div>';
     };
     wrap.innerHTML = '<div class="neko-loader-card" style="color:var(--SmartThemeBodyColor,#eee);width:100%;box-sizing:border-box">'
-      + '<div class="nl-title">neko 加载器<span class="nl-title-chip">v' + LOADER_SEMVER + '</span></div>'
-      // 粉区：插件版本 / 仓库版本 / 最近更新 + 更新按钮
-      + '<section class="nl-mod nl-pink"><h4>版本与更新</h4>'
-      + '<div class="nl-kv"><span>插件版本</span><span>v' + LOADER_SEMVER + '</span></div>'
+      + '<div class="nl-title">neko 加载器<span class="nl-title-chip">Ver1229_3</span></div>'
+      // 粉区：版本块（插件 ver / 仓库版本 / 最近更新居中排）
+      + '<section class="nl-mod nl-pink"><h4>版本</h4>'
+      + '<div class="nl-kv"><span>插件 ver</span><span>Ver1229_3</span></div>'
       + '<div class="nl-kv"><span>仓库版本</span><span>' + esc(currentPack ? currentPack.manifest.updated : '未加载清单') + '</span></div>'
       + '<div class="nl-kv"><span>最近更新</span><span>' + esc(recentText) + '</span></div>'
       + '<div class="nl-note">来源：' + esc(loadSource || '未加载') + '</div>'
