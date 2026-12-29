@@ -15,7 +15,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.7.7';
+  const LOADER_SEMVER = '1.7.8';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -414,6 +414,7 @@
     const manifest = JSON.parse(await fetchRepoFile('manifest.json'));
     if (!manifest || !Array.isArray(manifest.scripts)) throw new Error('清单格式不对（缺 scripts）');
     manifest.scripts = manifest.scripts.filter(x => x && x.slug && x.file);
+    manifest.fullScripts = manifest.scripts.map(x => ({ slug: x.slug, name: x.name, version: x.version, file: x.file, sha256: x.sha256 || '', buttons: x.buttons || [] })); // 全量清单供面板未启用列表，过滤只影响拉取
     if (!manifest.scripts.length) throw new Error('清单里没有脚本');
     // v1.7.0 只拉全局脚本里开启在用的：删掉/关掉的不下载、不加塞回来（API 未就绪时先全拉，运行前再按全局过滤）。
     const gStates = globalEntryStates(manifest.scripts);
@@ -536,6 +537,11 @@
     (slugs || []).forEach(x => { if (x && !seen.has(x)) { seen.add(x); changed = true; } });
     if (!changed) return;
     const arr = [...seen];
+    try { store.setItem(SEEN_KEY, JSON.stringify(arr)); } catch (e) {}
+    try { const c = stCtx(); if (c && c.extensionSettings) { c.extensionSettings[SEEN_KEY] = arr; if (c.saveSettingsDebounced) c.saveSettingsDebounced(); } } catch (e) {}
+  }
+  function unmarkSeen(slug) {
+    const arr = [...seenSlugs()].filter(x => x !== slug);
     try { store.setItem(SEEN_KEY, JSON.stringify(arr)); } catch (e) {}
     try { const c = stCtx(); if (c && c.extensionSettings) { c.extensionSettings[SEEN_KEY] = arr; if (c.saveSettingsDebounced) c.saveSettingsDebounced(); } } catch (e) {}
   }
@@ -806,7 +812,7 @@
         return pad(d.getFullYear() % 100) + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + '/' + pad(d.getHours()) + '时' + pad(d.getMinutes()) + '分';
       } catch (e) { return '暂无记录'; }
     })();
-    const allScripts = currentPack?.manifest?.scripts || [];
+    const allScripts = currentPack?.manifest?.fullScripts || currentPack?.manifest?.scripts || [];
     const gStates = currentPack ? globalEntryStates(allScripts) : null;
     const enabledScripts = allScripts.filter(x => !gStates || gStates.get(x.slug)?.enabled);
     const unusedScripts = gStates ? allScripts.filter(x => !gStates.get(x.slug)?.enabled) : [];
@@ -815,13 +821,14 @@
       const state = !unused ? '' : (st?.present ? '已关闭' : (isBrandNew(x.slug, gStates) ? '新脚本·待入全局' : '已删除·不加回'));
       return '<div class="nl-row"><span class="nl-name">' + esc(x.name) + '</span>'
         + (state ? '<span class="nl-state">' + state + '</span>' : '')
-        + '<span class="nl-ver">' + esc(x.version || '—') + '</span></div>';
+        + '<span class="nl-ver">' + esc(x.version || '—') + '</span>'
+        + (unused && !st?.present ? '<button class="nl-btn" data-restore-slug="' + esc(x.slug) + '">加回</button>' : '') + '</div>';
     };
     wrap.innerHTML = '<div class="neko-loader-card" style="color:var(--SmartThemeBodyColor,#eee);width:100%;box-sizing:border-box">'
-      + '<div class="nl-title">neko 加载器<span class="nl-title-chip">Ver1229_3</span></div>'
+      + '<div class="nl-title">neko 加载器<span class="nl-title-chip">v' + LOADER_SEMVER + '</span></div>'
       // 粉区：版本块（插件 ver / 仓库版本 / 最近更新居中排）
       + '<section class="nl-mod nl-pink"><h4>版本</h4>'
-      + '<div class="nl-kv"><span>插件 ver</span><span>Ver1229_3</span></div>'
+      + '' + '<div class="nl-kv"><span>插件 ver</span><span>v' + LOADER_SEMVER + '</span></div>'
       + '<div class="nl-kv"><span>仓库版本</span><span>' + esc(currentPack ? currentPack.manifest.updated : '未加载清单') + '</span></div>'
       + '<div class="nl-kv"><span>最近更新</span><span>' + esc(recentText) + '</span></div>'
       + '<div class="nl-note">来源：' + esc(loadSource || '未加载') + '</div>'
@@ -851,7 +858,7 @@
       + '<section class="nl-mod nl-green"><h4>未启用的脚本列表（' + unusedScripts.length + '）</h4>'
       + (unusedScripts.length ? unusedScripts.map(x => scriptRow(x, true)).join('')
         : '<div class="nl-note">' + (currentPack ? (gStates ? '没有未启用的脚本。' : '全局脚本状态还没就绪，稍后重开面板看。') : '还没加载清单。') + '</div>')
-      + '<div class="nl-note">关掉/删掉的不拉、不跑、不加塞回来。</div></section>'
+      + '<div class="nl-note">关掉/删掉的不自动拉回；想用哪个点它旁边的「加回」，只加回那一个。</div></section>'
       + (collectedButtons.length ? '<section class="nl-mod nl-purple"><h4>脚本按钮</h4><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" class="nl-btn">'+esc(b.name)+'</button>').join('') + '</div></section>' : '')
       + (suppressedList().length ? '<section class="nl-mod nl-purple"><h4>旧条目</h4><div class="nl-note">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="neko-loader-row"><button id="neko-loader-restore-old" class="nl-btn">恢复旧条目</button></div></section>' : '')
       + '</div>';
@@ -888,6 +895,7 @@
       if (cfg.token) doUpdate();
     };
     wrap.querySelector('#neko-loader-update').onclick = doUpdate;
+    wrap.querySelectorAll('button[data-restore-slug]').forEach(btn => btn.onclick = () => { unmarkSeen(btn.dataset.restoreSlug); status.textContent = '加回中…'; doUpdate(); });
     const restoreBtn = wrap.querySelector('#neko-loader-restore-old');
     if (restoreBtn) restoreBtn.onclick = () => { const n = restoreOldEntries(); status.textContent = n ? ('已恢复 ' + n + ' 个旧条目，刷新后按旧条目运行') : '没有可恢复的旧条目'; };
     wrap.querySelectorAll('button[data-script-btn]').forEach(btn => btn.onclick = () => { (buttonHandlers[btn.dataset.scriptBtn]||[]).forEach(fn=>{try{fn()}catch(e){console.error('[loader] button',e)}}); });
