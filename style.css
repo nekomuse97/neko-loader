@@ -183,7 +183,7 @@
   border: var(--hy-border); border-radius: 7px;
   background: var(--hy-bg); color: var(--SmartThemeBodyColor, #eee);
   font-family: var(--hy-font); font-size: var(--hy-fs-body);
-  box-shadow: var(--hy-glow); cursor: pointer; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; flex: 1 1 0; min-width: 0;
+  box-shadow: var(--hy-glow); cursor: pointer; white-space: normal !important; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; flex: 1 1 0; min-width: 0; max-width: 100%;
 }
 #neko-loader-panel .nl-btn-main { background: var(--hy-hd-blue); font-weight: 700; }
 #neko-loader-panel .nl-btn:active { transform: scale(.98); }

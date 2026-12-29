@@ -15,7 +15,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.7.5';
+  const LOADER_SEMVER = '1.7.6';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -167,7 +167,7 @@
       '#neko-loader-panel .nl-ver{flex:0 0 auto;background:var(--hy-hd-blue);border:var(--hy-border);border-radius:999px;padding:1px 9px;font-size:var(--hy-fs-note);font-weight:700;white-space:nowrap}',
       '#neko-loader-panel .nl-green .nl-ver{background:var(--hy-hd-green)}',
       '#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:var(--hy-fs-note);white-space:nowrap}',
-      '#neko-loader-panel button,#neko-loader-toast button{padding:var(--hy-space-2) 4px;min-height:34px;border:var(--hy-border);border-radius:7px;background:var(--hy-bg);color:var(--SmartThemeBodyColor,#eee);font-family:var(--hy-font);font-size:var(--hy-fs-body);box-shadow:var(--hy-glow);cursor:pointer;white-space:normal;line-height:1.3;overflow-wrap:anywhere;flex:1 1 0;min-width:0}',
+      '#neko-loader-panel button,#neko-loader-toast button{padding:var(--hy-space-2) 4px;min-height:34px;border:var(--hy-border);border-radius:7px;background:var(--hy-bg);color:var(--SmartThemeBodyColor,#eee);font-family:var(--hy-font);font-size:var(--hy-fs-body);box-shadow:var(--hy-glow);cursor:pointer;white-space:normal!important;line-height:1.3;overflow:hidden;overflow-wrap:anywhere;flex:1 1 0;min-width:0;max-width:100%}',
       '#neko-loader-panel .nl-btn-main{background:var(--hy-hd-blue);font-weight:700}#neko-loader-panel .nl-btn:active{transform:scale(.98)}',
       '#neko-loader-panel .nl-input{width:100%;margin:0 var(--hy-space-3);border:var(--hy-border);border-radius:7px;background:var(--hy-bg-back);color:inherit;padding:var(--hy-space-2) var(--hy-space-3)}',
       '#neko-loader-panel .neko-loader-plugin{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:var(--hy-space-2);padding:var(--hy-space-2) var(--hy-space-3);width:100%}',
@@ -901,7 +901,7 @@
         if (!doc.body.contains(wrap) || !isCurrent()) return best;
         if (cmpVer(best, LOADER_SEMVER) > 0) {
           pendingSelfVersion = best;
-          selfBtn.textContent = 'NEW 更新加载器 v' + best + '（不刷新）';
+          selfBtn.textContent = 'NEW v' + best;
           selfStatus.textContent = '有新版 v' + best + '（当前 v' + LOADER_SEMVER + '），点按钮原地更新，不用刷网页。';
         } else {
           pendingSelfVersion = '';
@@ -947,7 +947,7 @@
         toast('加载器自更新失败：' + e.message, 'error');
         if (doc.body.contains(wrap)) { selfStatus.textContent = '自更新失败：' + e.message + '（当前 v' + LOADER_SEMVER + ' 照常运行）'; }
       } finally {
-        if (doc.body.contains(wrap)) { selfBtn.disabled = false; if (!pendingSelfVersion) selfBtn.textContent = '检查加载器新版'; else selfBtn.textContent = 'NEW 更新加载器 v' + pendingSelfVersion + '（不刷新）'; }
+        if (doc.body.contains(wrap)) { selfBtn.disabled = false; if (!pendingSelfVersion) selfBtn.textContent = '检查加载器新版'; else selfBtn.textContent = 'NEW v' + pendingSelfVersion; }
       }
     };
     // 手动拉新插件：点才拉清单（不自动查），列未装插件，一键安装（安装前确认，只认 nekomuse97 仓库）
