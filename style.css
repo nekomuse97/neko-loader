@@ -390,6 +390,7 @@
   padding: 1px 9px; font-size: var(--hy-fs-note); font-weight: 700;
 }
 #neko-loader-panel .nl-green .nl-ver { background: var(--hy-hd-green); }
+#neko-loader-panel .nl-row .nl-btn { flex: 0 0 auto; white-space: nowrap; }
 #neko-loader-panel .nl-state { flex: 0 0 auto; opacity: .8; font-size: var(--hy-fs-note); white-space: nowrap; }
 /* 按钮同高、统一一档外发光，不用不同尺寸 */
 #neko-loader-panel button, #neko-loader-toast button {
