@@ -15,7 +15,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.7.9';
+  const LOADER_SEMVER = '1.8.0';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -143,37 +143,8 @@
     const st = doc.getElementById('neko-loader-style') || doc.createElement('style');
     st.id = 'neko-loader-style';
     // Ver1229_3 运行时内联样式与 shared/hy-tokens.css、loader/style.css 同口径
-    st.textContent = [
-      ':root{--hy-font:"汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;--hy-space-1:4px;--hy-space-2:8px;--hy-space-3:12px;--hy-space-4:16px;--hy-radius:10px;--hy-border:1px solid var(--SmartThemeBorderColor,#555);--hy-glow:0 0 1px color-mix(in srgb,var(--SmartThemeQuoteColor,#e18a24) 45%,#fff);--hy-fs-title:calc(var(--mainFontSize,15px)*1.13);--hy-fs-body:var(--mainFontSize,15px);--hy-fs-note:calc(var(--mainFontSize,15px)*0.82);--hy-bg:var(--SmartThemeBlurTintColor,#222);--hy-bg-back:var(--SmartThemeBGColor,#141110);--hy-pink:#f38ba8;--hy-orange:#fab387;--hy-brown:#a88b7d;--hy-green:#a6e3a1;--hy-blue:#89b4fa;--hy-mauve:#cba6f7;--hy-red:#e05252;--hy-mod-pink:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-pink) 16%);--hy-mod-orange:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-orange) 16%);--hy-mod-green:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-green) 16%);--hy-mod-blue:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-blue) 16%);--hy-mod-mauve:color-mix(in srgb,var(--hy-bg) 84%,var(--hy-mauve) 16%);--hy-hd-pink:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-pink) 26%);--hy-hd-orange:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-orange) 26%);--hy-hd-green:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-green) 26%);--hy-hd-blue:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-blue) 26%);--hy-hd-mauve:color-mix(in srgb,var(--hy-bg) 74%,var(--hy-mauve) 26%)}',
-      '#neko-loader-panel,#neko-loader-toast,#neko-loader-settings{font-family:var(--hy-font);font-size:var(--hy-fs-body);line-height:1.55;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;color:var(--SmartThemeBodyColor,#eee)}',
-      '#neko-loader-panel *,#neko-loader-toast *,#neko-loader-settings *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;font-family:inherit;box-sizing:border-box}',
-      '#neko-loader-panel .neko-loader-card{width:100%;max-width:calc(100vw - 16px);background:var(--hy-mod-pink);border:var(--hy-border);border-radius:var(--hy-radius);padding:var(--hy-space-3);margin:0 auto}',
-      '#neko-loader-panel .nl-title{position:relative;text-align:center;font-size:var(--hy-fs-title);font-weight:700;padding:var(--hy-space-2) 84px var(--hy-space-3);border-bottom:var(--hy-border)}',
-      '#neko-loader-panel .nl-title-chip{position:absolute;right:0;top:var(--hy-space-1);background:var(--hy-hd-orange);border:var(--hy-border);border-radius:7px;padding:2px 8px;font-size:var(--hy-fs-note);font-weight:700}',
-      '#neko-loader-panel .nl-mod{border:var(--hy-border);border-radius:var(--hy-radius);margin:0 0 var(--hy-space-3);overflow:hidden;background:var(--hy-mod-blue)}',
-      '#neko-loader-panel .nl-mod>h4{margin:0;padding:var(--hy-space-2) var(--hy-space-3);text-align:center;font-size:var(--hy-fs-title);font-weight:700;border-bottom:var(--hy-border);background:var(--hy-hd-blue)}',
-      '#neko-loader-panel .nl-pink{background:var(--hy-mod-pink)}#neko-loader-panel .nl-pink>h4{background:var(--hy-hd-pink)}',
-      '#neko-loader-panel .nl-yellow{background:var(--hy-mod-orange)}#neko-loader-panel .nl-yellow>h4{background:var(--hy-hd-orange)}',
-      '#neko-loader-panel .nl-green{background:var(--hy-mod-green)}#neko-loader-panel .nl-green>h4{background:var(--hy-hd-green)}',
-      '#neko-loader-panel .nl-purple{background:var(--hy-mod-mauve)}#neko-loader-panel .nl-purple>h4{background:var(--hy-hd-mauve)}',
-      '#neko-loader-panel .nl-kv,#neko-loader-panel .nl-note,#neko-loader-panel .nl-status,#neko-loader-panel .neko-loader-row{padding-left:var(--hy-space-3);padding-right:var(--hy-space-3)}',
-      '#neko-loader-panel .nl-kv{display:flex;justify-content:space-between;gap:var(--hy-space-2);padding-top:var(--hy-space-1);padding-bottom:var(--hy-space-1)}',
-      '#neko-loader-panel .nl-kv>span:first-child{opacity:.85;flex:0 0 auto}#neko-loader-panel .nl-kv>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}',
-      '#neko-loader-panel .nl-note{font-size:var(--hy-fs-note);opacity:.85;margin:var(--hy-space-1) 0}',
-      '#neko-loader-panel .nl-status{margin:var(--hy-space-2) var(--hy-space-3);min-height:20px;overflow-wrap:anywhere}',
-      '#neko-loader-panel .neko-loader-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:var(--hy-space-2);align-items:center;width:100%;margin:var(--hy-space-2) 0}',
-      '#neko-loader-panel .nl-row{display:flex;align-items:center;justify-content:space-between;gap:var(--hy-space-2);padding:var(--hy-space-2) var(--hy-space-3);margin:var(--hy-space-1) var(--hy-space-3);border:var(--hy-border);border-radius:7px;background:var(--hy-bg-back)}',
-      '#neko-loader-panel .nl-row .nl-name{min-width:0;overflow-wrap:anywhere;flex:1 1 auto;text-align:left}',
-      '#neko-loader-panel .nl-ver{flex:0 0 auto;background:var(--hy-hd-blue);border:var(--hy-border);border-radius:999px;padding:1px 9px;font-size:var(--hy-fs-note);font-weight:700;white-space:nowrap}',
-      '#neko-loader-panel .nl-green .nl-ver{background:var(--hy-hd-green)}',
-      '#neko-loader-panel .nl-state{flex:0 0 auto;opacity:.8;font-size:var(--hy-fs-note);white-space:nowrap}',
-      '#neko-loader-panel button,#neko-loader-toast button{padding:var(--hy-space-2) 4px;min-height:34px;border:var(--hy-border);border-radius:7px;background:var(--hy-bg);color:var(--SmartThemeBodyColor,#eee);font-family:var(--hy-font);font-size:var(--hy-fs-body);box-shadow:var(--hy-glow);cursor:pointer;white-space:normal!important;line-height:1.3;overflow:hidden;overflow-wrap:anywhere;flex:1 1 0;min-width:0;max-width:100%}',
-      '#neko-loader-panel .nl-btn-main{background:var(--hy-hd-blue);font-weight:700}#neko-loader-panel .nl-btn:active{transform:scale(.98)}',
-      '#neko-loader-panel .nl-input{width:100%;margin:0 var(--hy-space-3);border:var(--hy-border);border-radius:7px;background:var(--hy-bg-back);color:inherit;padding:var(--hy-space-2) var(--hy-space-3)}',
-      '#neko-loader-panel .neko-loader-plugin{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:var(--hy-space-2);padding:var(--hy-space-2) var(--hy-space-3);width:100%}',
-      '#neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}',
-      '#neko-loader-toast{white-space:normal;word-break:normal;overflow-wrap:anywhere;text-align:left}',
-    ].join('\n');
+    // v1.8.0 糖果色文件夹原型 CSS（哈吉米源码 1:1，作用域 #neko-loader-panel）
+    st.textContent = "#neko-loader-panel,#neko-loader-toast,#neko-loader-settings{font-family:\"汇文明朝体\",\"HuiWenMingChao\",serif;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr}\n#neko-loader-panel *,#neko-loader-toast *,#neko-loader-settings *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:ltr;font-family:inherit;box-sizing:border-box}\n#neko-loader-toast{white-space:normal;word-break:normal;overflow-wrap:anywhere;text-align:left}\n/* v1.8.0 糖果色文件夹原型（哈吉米源码 1:1 搬，作用域隔离 #neko-loader-panel，禁暗黑/渐变/外发光，凹角 radial 除外） */\n#neko-loader-panel{--border:#2b2326;--border-w:2px;--tab-radius:12px;--scoop:12px;--panel-bg:#ffd6e0;--card-bg:#fff8f9;--card-sub:#ffeef2;--text:#2b2326;--muted:#6e5f64;--accent:#ff9eb5;--tab-color:#ffd6e0;color:var(--text);font-size:14px;line-height:1.45}\n#neko-loader-panel *{box-sizing:border-box}\n#neko-loader-panel .shell{width:100%;max-width:520px;margin:0 auto}\n#neko-loader-panel .tabs{display:flex;align-items:flex-end;gap:4px;padding:0 12px;position:relative;z-index:2;overflow-x:auto;scrollbar-width:none}\n#neko-loader-panel .tabs::-webkit-scrollbar{display:none}\n#neko-loader-panel .tab{appearance:none;border:var(--border-w) solid var(--border);border-bottom:none;border-radius:var(--tab-radius) var(--tab-radius) 0 0;padding:8px 14px 10px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;position:relative;flex:0 0 auto;transition:padding-bottom .12s ease;box-shadow:none}\n#neko-loader-panel .tab[data-theme=\"pink\"]{background:#ffd6e0}\n#neko-loader-panel .tab[data-theme=\"peach\"]{background:#ffe0c2}\n#neko-loader-panel .tab[data-theme=\"yellow\"]{background:#fff3b0}\n#neko-loader-panel .tab[data-theme=\"mint\"]{background:#c8f5e0}\n#neko-loader-panel .tab[data-theme=\"purple\"]{background:#e2d4f8}\n#neko-loader-panel .tab:not(.active){opacity:.86;margin-bottom:0;padding-bottom:7px;z-index:1}\n#neko-loader-panel .tab.active{opacity:1;padding-bottom:12px;margin-bottom:calc(var(--border-w)*-1);z-index:3;background:var(--tab-color)}\n#neko-loader-panel .tab.active::before,#neko-loader-panel .tab.active::after{content:\"\";position:absolute;bottom:var(--border-w);width:var(--scoop);height:var(--scoop);pointer-events:none}\n#neko-loader-panel .tab.active::before{left:calc(var(--scoop)*-1 - var(--border-w));background:radial-gradient(circle at 0 0,transparent calc(var(--scoop) - .5px),var(--border) calc(var(--scoop) - .5px),var(--border) var(--scoop),var(--tab-color) calc(var(--scoop) + .5px))}\n#neko-loader-panel .tab.active::after{right:calc(var(--scoop)*-1 - var(--border-w));background:radial-gradient(circle at 100% 0,transparent calc(var(--scoop) - .5px),var(--border) calc(var(--scoop) - .5px),var(--border) var(--scoop),var(--tab-color) calc(var(--scoop) + .5px))}\n#neko-loader-panel .folder-body{background:var(--panel-bg);border:var(--border-w) solid var(--border);border-radius:14px;padding:14px;position:relative;z-index:2;display:flex;flex-direction:column;gap:12px}\n#neko-loader-panel .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px}\n#neko-loader-panel .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}\n#neko-loader-panel .badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;font-size:11px;font-weight:700;border-radius:999px;border:1.5px solid var(--border);background:var(--card-bg);line-height:1.2;white-space:nowrap;color:var(--text)}\n#neko-loader-panel .page{display:none;flex-direction:column;gap:12px}\n#neko-loader-panel .page.active{display:flex}\n#neko-loader-panel .card{background:var(--card-bg);border:var(--border-w) solid var(--border);border-radius:12px;overflow:hidden}\n#neko-loader-panel .card-header{width:100%;appearance:none;border:none;background:var(--card-sub);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;color:var(--text);font-size:14px;font-weight:700;text-align:left;border-bottom:1.5px solid var(--border);box-shadow:none;flex:0 0 auto}\n#neko-loader-panel .card.collapsed .card-header{border-bottom:none}\n#neko-loader-panel .card-title{display:flex;align-items:center;gap:8px;min-width:0}\n#neko-loader-panel .arrow{font-size:12px;line-height:1;flex-shrink:0;transition:transform .15s ease}\n#neko-loader-panel .card.collapsed .arrow{transform:rotate(-90deg)}\n#neko-loader-panel .card-content{padding:12px;display:flex;flex-direction:column;gap:10px}\n#neko-loader-panel .card.collapsed .card-content{display:none}\n#neko-loader-panel .kv-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}\n#neko-loader-panel .kv-label{color:var(--muted);flex-shrink:0}\n#neko-loader-panel .kv-val{font-weight:700;text-align:right;word-break:break-all}\n#neko-loader-panel .hint{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}\n#neko-loader-panel .btn-row{display:flex;gap:8px;flex-wrap:wrap}\n#neko-loader-panel .btn{appearance:none;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font-size:12px;font-weight:700;padding:7px 12px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;box-shadow:none;flex:0 1 auto;min-width:0}\n#neko-loader-panel .btn.primary{background:var(--accent)}\n#neko-loader-panel .btn:active{transform:scale(.98)}\n#neko-loader-panel .input{width:100%;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:var(--text);padding:7px 10px;font-size:13px;outline:none;margin:0}\n#neko-loader-panel .list{display:flex;flex-direction:column;gap:6px}\n#neko-loader-panel .list-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:#fff;font-size:13px}\n#neko-loader-panel .list-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}\n#neko-loader-panel .list-right{display:flex;align-items:center;gap:6px;flex-shrink:0}\n#neko-loader-panel .nl-state{color:var(--muted);font-size:11px;white-space:nowrap}\n#neko-loader-panel .nl-status{font-size:12px;color:var(--muted);overflow-wrap:anywhere}\n#neko-loader-panel .nl-status:empty{display:none}\n#neko-loader-panel .neko-loader-plugin{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:#fff;font-size:13px}\n#neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}";
     if (!st.parentNode) (doc.head || doc.documentElement).appendChild(st);
   }
   async function fetchTimeout(url, opts = {}, ms = 15000) {
@@ -802,7 +773,6 @@
     const wrap = doc.createElement('div');
     wrap.id = 'neko-loader-panel';
     wrap.style.cssText = 'position:static;width:100%;box-sizing:border-box';
-    const glow = 'border:1px solid rgba(137,180,250,.70);box-shadow:0 0 1px rgba(137,180,250,.8)';
     // v1.7.2 批注图结构：标题居中 / 粉区版本·仓库·最近更新 / 黄区 token / 黄区在用脚本 / 绿区未启用脚本
     const recentText = (() => {
       try {
@@ -818,51 +788,48 @@
     const unusedScripts = gStates ? allScripts.filter(x => !gStates.get(x.slug)?.enabled) : [];
     const scriptRow = (x, unused) => {
       const st = gStates?.get(x.slug);
-      const state = !unused ? '' : (st?.present ? '已关闭' : (isBrandNew(x.slug, gStates) ? '新脚本·待入全局' : '已删除·不加回'));
-      return '<div class="nl-row"><span class="nl-name">' + esc(x.name) + '</span>'
-        + (state ? '<span class="nl-state">' + state + '</span>' : '')
-        + '<span class="nl-ver">' + esc(x.version || '—') + '</span>'
-        + (unused && !st?.present ? '<button class="nl-btn" data-restore-slug="' + esc(x.slug) + '">加回</button>' : '') + '</div>';
+      const state = !unused ? '' : (st?.present ? '已关闭' : (isBrandNew(x.slug, gStates) ? '新脚本·待入全局' : '已删除'));
+      return '<div class="list-item"><span class="list-name">' + esc(x.name) + '</span>'
+        + '<span class="list-right">' + (state ? '<span class="nl-state">' + state + '</span>' : '')
+        + '<span class="badge">' + esc(x.version || '—') + '</span>'
+        + (unused && !st?.present ? '<button class="btn" data-restore-slug="' + esc(x.slug) + '">加回</button>' : '') + '</span></div>';
     };
-    wrap.innerHTML = '<div class="neko-loader-card" style="color:var(--SmartThemeBodyColor,#eee);width:100%;box-sizing:border-box">'
-      + '<div class="nl-title">neko 加载器<span class="nl-title-chip">v' + LOADER_SEMVER + '</span></div>'
-      // 粉区：版本块（插件 ver / 仓库版本 / 最近更新居中排）
-      + '<section class="nl-mod nl-pink"><h4>版本</h4>'
-      + '' + '<div class="nl-kv"><span>插件 ver</span><span>v' + LOADER_SEMVER + '</span></div>'
-      + '<div class="nl-kv"><span>仓库版本</span><span>' + esc(currentPack ? currentPack.manifest.updated : '未加载清单') + '</span></div>'
-      + '<div class="nl-kv"><span>最近更新</span><span>' + esc(recentText) + '</span></div>'
-      + '<div class="nl-note">来源：' + esc(loadSource || '未加载') + '</div>'
-      + (updateAvailable ? '<div class="nl-note" id="neko-loader-update-banner">● 有新版清单 ' + esc(updateAvailable) + '，后台自动更新中</div>' : '')
-      + '<div class="nl-note" id="neko-loader-last-result">' + esc(lastResultText()) + '</div>'
-      + '<div class="nl-note" id="neko-loader-self-status">更新在这里拉，不用扩展页单个更新、不用刷网页。</div>'
-      + '<div class="nl-status" id="neko-loader-status"></div>'
-      + '<div class="neko-loader-row">'
-      + '<button id="neko-loader-update" class="nl-btn nl-btn-main">立即更新</button>'
-      + '<button id="neko-loader-self-update" class="nl-btn">检查加载器新版</button>'
-      + '<button id="neko-loader-plugins" class="nl-btn">手动拉新插件</button>'
-      + '</div><div id="neko-loader-plugin-list" style="margin-top:8px"></div></section>'
-      // 黄区：token 填写 + 说明
-      + '<section class="nl-mod nl-yellow"><h4>token 填写处</h4>'
-      + '<input id="neko-loader-token" class="nl-input" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '">'
-      + '<div class="nl-note">token 说明：只读 token，存酒馆服务器随账号同步。</div>'
-      + '<div class="nl-note">电脑贴一次，手机自动读。</div>'
-      + '<div class="nl-note">务必只勾本仓库 Contents 只读。</div>'
-      + '<div class="nl-note">云酒馆站方能看到 settings，别给写权限。</div>'
-      + '<div class="neko-loader-row" style="margin-top:8px"><button id="neko-loader-save" class="nl-btn">保存 token</button></div></section>'
-      // 黄区：在用脚本列表（只显版本，开关归全局）
-      + '<section class="nl-mod nl-yellow"><h4>脚本列表（在用 ' + enabledScripts.length + '）</h4>'
-      + (enabledScripts.length ? enabledScripts.map(x => scriptRow(x, false)).join('')
-        : '<div class="nl-note">' + (currentPack ? '全局脚本里没有开启在用的 neko 脚本，不拉不加回。' : '还没加载清单，点上面「立即更新」拉取。') + '</div>')
-      + '<div class="nl-note">只更新全局脚本里开启在用的。开关去全局脚本里改，这里只显示版本。</div></section>'
-      // 绿区：未启用脚本列表
-      + '<section class="nl-mod nl-green"><h4>未启用的脚本列表（' + unusedScripts.length + '）</h4>'
-      + (unusedScripts.length ? unusedScripts.map(x => scriptRow(x, true)).join('')
-        : '<div class="nl-note">' + (currentPack ? (gStates ? '没有未启用的脚本。' : '全局脚本状态还没就绪，稍后重开面板看。') : '还没加载清单。') + '</div>')
-      + '<div class="nl-note">关掉/删掉的不自动拉回；想用哪个点它旁边的「加回」，只加回那一个。</div></section>'
-      + (collectedButtons.length ? '<section class="nl-mod nl-purple"><h4>脚本按钮</h4><div class="neko-loader-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" class="nl-btn">'+esc(b.name)+'</button>').join('') + '</div></section>' : '')
-      + (suppressedList().length ? '<section class="nl-mod nl-purple"><h4>旧条目</h4><div class="nl-note">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="neko-loader-row"><button id="neko-loader-restore-old" class="nl-btn">恢复旧条目</button></div></section>' : '')
-      + '</div>';
+    const card = (title, body, collapsed) => '<div class="card' + (collapsed ? ' collapsed' : '') + '"><button class="card-header" type="button"><span class="card-title">' + title + '</span><span class="arrow">▼</span></button><div class="card-content">' + body + '</div></div>';
+    // v1.8.0 糖果色文件夹：单枚「加载器」激活标签连体（其余四页归 retry，不做假标签），shell 留后续同款
+    wrap.innerHTML = '<div class="shell">'
+      + '<div class="tabs"><button class="tab active" data-tab="loader" data-theme="pink" data-color="#ffd6e0" data-sub="#ffeef2" data-accent="#ff9eb5">加载器</button></div>'
+      + '<div class="folder-body"><div class="topbar"><div class="brand"><span>neko 加载器</span><span class="badge">v' + LOADER_SEMVER + '</span></div><span class="badge">糖果色文件夹</span></div>'
+      + '<section class="page active" id="page-loader">'
+      + card('版本信息 <span class="badge">v' + LOADER_SEMVER + '</span>',
+          '<div class="kv-row"><span class="kv-label">插件版本</span><span class="kv-val">v' + LOADER_SEMVER + '</span></div>'
+          + '<div class="kv-row"><span class="kv-label">仓库版本</span><span class="kv-val">' + esc(currentPack ? currentPack.manifest.updated : '未加载清单') + '</span></div>'
+          + '<div class="kv-row"><span class="kv-label">最近更新</span><span class="kv-val">' + esc(recentText) + '</span></div>'
+          + '<div class="hint">来源：' + esc(loadSource || '未加载') + '。更新在这里拉，不用扩展页单个更新、不用刷网页。</div>'
+          + (updateAvailable ? '<div class="hint" id="neko-loader-update-banner">● 有新版清单 ' + esc(updateAvailable) + '，后台自动更新中</div>' : '')
+          + '<div class="hint" id="neko-loader-last-result">' + esc(lastResultText()) + '</div>'
+          + '<div class="hint" id="neko-loader-self-status"></div>'
+          + '<div class="nl-status" id="neko-loader-status"></div>'
+          + '<div class="btn-row"><button id="neko-loader-update" class="btn primary">立即更新</button>'
+          + '<button id="neko-loader-self-update" class="btn">检查加载器新版</button>'
+          + '<button id="neko-loader-plugins" class="btn">手动拉新插件</button></div>'
+          + '<div id="neko-loader-plugin-list"></div>')
+      + card('Token 填写处',
+          '<input id="neko-loader-token" class="input" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '">'
+          + '<div class="hint">只读 token，存酒馆服务器随账号同步，电脑贴一次手机自动读。务必只勾本仓库 Contents 只读；云酒馆站方能看到 settings，别给写权限。</div>'
+          + '<div class="btn-row"><button id="neko-loader-save" class="btn primary">保存 Token</button></div>')
+      + card('脚本列表（在用 ' + enabledScripts.length + '）',
+          (enabledScripts.length ? '<div class="list">' + enabledScripts.map(x => scriptRow(x, false)).join('') + '</div>'
+            : '<div class="hint">' + (currentPack ? '全局脚本里没有开启在用的 neko 脚本，不拉不加回。' : '还没加载清单，点上面「立即更新」拉取。') + '</div>')
+          + '<div class="hint">只更新全局脚本里开启在用的。开关去全局脚本里改，这里只显示版本。</div>')
+      + card('未启用的脚本列表（' + unusedScripts.length + '）',
+          (unusedScripts.length ? '<div class="list">' + unusedScripts.map(x => scriptRow(x, true)).join('') + '</div>'
+            : '<div class="hint">' + (currentPack ? (gStates ? '没有未启用的脚本。' : '全局脚本状态还没就绪，稍后重开面板看。') : '还没加载清单。') + '</div>')
+          + '<div class="hint">关掉/删掉的不自动拉回；想用哪个点它旁边的「加回」，只加回那一个。</div>', true)
+      + (collectedButtons.length ? card('脚本按钮', '<div class="btn-row">' + collectedButtons.map(b=>'<button data-script-btn="'+esc(b.name)+'" class="btn">'+esc(b.name)+'</button>').join('') + '</div>') : '')
+      + (suppressedList().length ? card('旧条目', '<div class="hint">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="btn-row"><button id="neko-loader-restore-old" class="btn">恢复旧条目</button></div>') : '')
+      + '</section></div></div>';
     drawerBox.appendChild(wrap);
+    wrap.querySelectorAll('.card-header').forEach(h => h.onclick = () => h.closest('.card').classList.toggle('collapsed'));
     const status = wrap.querySelector('#neko-loader-status');
     const readToken = () => {
       const v = wrap.querySelector('#neko-loader-token').value.trim();
@@ -977,7 +944,7 @@
         if (!plugins.length && !newScripts.length) { list.innerHTML = '<div>清单里暂无新插件（写好了推仓库后再点这里拉）</div>'; return; }
         list.innerHTML = '<div style="font-weight:700;margin-bottom:6px">新插件（手动拉取 · 清单 ' + esc(manifest.updated || '') + '）</div>'
           + plugins.map((pl, i) => '<div class="neko-loader-plugin"><span>' + esc(pl.name) + (pl.desc ? ' <span style="opacity:.75">' + esc(pl.desc) + '</span>' : '') + '</span>'
-            + (isInstalled(pl) ? '<span style="opacity:.75">已装</span>' : '<button data-plugin="' + i + '" style="padding:6px 12px;border-radius:4px;background:transparent;color:inherit;cursor:pointer;' + glow + '">一键安装</button>') + '</div>').join('')
+            + (isInstalled(pl) ? '<span style="opacity:.75">已装</span>' : '<button data-plugin="' + i + '" class="btn">一键安装</button>') + '</div>').join('')
           + (newScripts.length ? '<div style="margin-top:8px">清单有新脚本：' + newScripts.map(x => esc(x.name)).join('、') + '，不在全局脚本里不会自动加塞</div>' : '');
         list.querySelectorAll('button[data-plugin]').forEach(btn => btn.onclick = async () => {
           const pl = plugins[Number(btn.dataset.plugin)];

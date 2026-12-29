@@ -406,3 +406,52 @@
 #neko-loader-panel .neko-loader-plugin { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center; justify-content: space-between; gap: var(--hy-space-2); padding: var(--hy-space-2) var(--hy-space-3); width: 100%; }
 #neko-loader-panel .neko-loader-plugin > span { min-width: 0; overflow-wrap: anywhere; }
 #neko-loader-toast { white-space: normal; word-break: normal; overflow-wrap: anywhere; text-align: left; }
+/* v1.8.0 糖果色文件夹原型（哈吉米源码 1:1 搬，作用域隔离 #neko-loader-panel，禁暗黑/渐变/外发光，凹角 radial 除外） */
+#neko-loader-panel{--border:#2b2326;--border-w:2px;--tab-radius:12px;--scoop:12px;--panel-bg:#ffd6e0;--card-bg:#fff8f9;--card-sub:#ffeef2;--text:#2b2326;--muted:#6e5f64;--accent:#ff9eb5;--tab-color:#ffd6e0;color:var(--text);font-size:14px;line-height:1.45}
+#neko-loader-panel *{box-sizing:border-box}
+#neko-loader-panel .shell{width:100%;max-width:520px;margin:0 auto}
+#neko-loader-panel .tabs{display:flex;align-items:flex-end;gap:4px;padding:0 12px;position:relative;z-index:2;overflow-x:auto;scrollbar-width:none}
+#neko-loader-panel .tabs::-webkit-scrollbar{display:none}
+#neko-loader-panel .tab{appearance:none;border:var(--border-w) solid var(--border);border-bottom:none;border-radius:var(--tab-radius) var(--tab-radius) 0 0;padding:8px 14px 10px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;position:relative;flex:0 0 auto;transition:padding-bottom .12s ease;box-shadow:none}
+#neko-loader-panel .tab[data-theme="pink"]{background:#ffd6e0}
+#neko-loader-panel .tab[data-theme="peach"]{background:#ffe0c2}
+#neko-loader-panel .tab[data-theme="yellow"]{background:#fff3b0}
+#neko-loader-panel .tab[data-theme="mint"]{background:#c8f5e0}
+#neko-loader-panel .tab[data-theme="purple"]{background:#e2d4f8}
+#neko-loader-panel .tab:not(.active){opacity:.86;margin-bottom:0;padding-bottom:7px;z-index:1}
+#neko-loader-panel .tab.active{opacity:1;padding-bottom:12px;margin-bottom:calc(var(--border-w)*-1);z-index:3;background:var(--tab-color)}
+#neko-loader-panel .tab.active::before,#neko-loader-panel .tab.active::after{content:"";position:absolute;bottom:var(--border-w);width:var(--scoop);height:var(--scoop);pointer-events:none}
+#neko-loader-panel .tab.active::before{left:calc(var(--scoop)*-1 - var(--border-w));background:radial-gradient(circle at 0 0,transparent calc(var(--scoop) - .5px),var(--border) calc(var(--scoop) - .5px),var(--border) var(--scoop),var(--tab-color) calc(var(--scoop) + .5px))}
+#neko-loader-panel .tab.active::after{right:calc(var(--scoop)*-1 - var(--border-w));background:radial-gradient(circle at 100% 0,transparent calc(var(--scoop) - .5px),var(--border) calc(var(--scoop) - .5px),var(--border) var(--scoop),var(--tab-color) calc(var(--scoop) + .5px))}
+#neko-loader-panel .folder-body{background:var(--panel-bg);border:var(--border-w) solid var(--border);border-radius:14px;padding:14px;position:relative;z-index:2;display:flex;flex-direction:column;gap:12px}
+#neko-loader-panel .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px}
+#neko-loader-panel .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+#neko-loader-panel .badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;font-size:11px;font-weight:700;border-radius:999px;border:1.5px solid var(--border);background:var(--card-bg);line-height:1.2;white-space:nowrap;color:var(--text)}
+#neko-loader-panel .page{display:none;flex-direction:column;gap:12px}
+#neko-loader-panel .page.active{display:flex}
+#neko-loader-panel .card{background:var(--card-bg);border:var(--border-w) solid var(--border);border-radius:12px;overflow:hidden}
+#neko-loader-panel .card-header{width:100%;appearance:none;border:none;background:var(--card-sub);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;color:var(--text);font-size:14px;font-weight:700;text-align:left;border-bottom:1.5px solid var(--border);box-shadow:none;flex:0 0 auto}
+#neko-loader-panel .card.collapsed .card-header{border-bottom:none}
+#neko-loader-panel .card-title{display:flex;align-items:center;gap:8px;min-width:0}
+#neko-loader-panel .arrow{font-size:12px;line-height:1;flex-shrink:0;transition:transform .15s ease}
+#neko-loader-panel .card.collapsed .arrow{transform:rotate(-90deg)}
+#neko-loader-panel .card-content{padding:12px;display:flex;flex-direction:column;gap:10px}
+#neko-loader-panel .card.collapsed .card-content{display:none}
+#neko-loader-panel .kv-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+#neko-loader-panel .kv-label{color:var(--muted);flex-shrink:0}
+#neko-loader-panel .kv-val{font-weight:700;text-align:right;word-break:break-all}
+#neko-loader-panel .hint{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+#neko-loader-panel .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+#neko-loader-panel .btn{appearance:none;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font-size:12px;font-weight:700;padding:7px 12px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;box-shadow:none;flex:0 1 auto;min-width:0}
+#neko-loader-panel .btn.primary{background:var(--accent)}
+#neko-loader-panel .btn:active{transform:scale(.98)}
+#neko-loader-panel .input{width:100%;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:var(--text);padding:7px 10px;font-size:13px;outline:none;margin:0}
+#neko-loader-panel .list{display:flex;flex-direction:column;gap:6px}
+#neko-loader-panel .list-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:#fff;font-size:13px}
+#neko-loader-panel .list-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#neko-loader-panel .list-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+#neko-loader-panel .nl-state{color:var(--muted);font-size:11px;white-space:nowrap}
+#neko-loader-panel .nl-status{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#neko-loader-panel .nl-status:empty{display:none}
+#neko-loader-panel .neko-loader-plugin{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:#fff;font-size:13px}
+#neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}
