@@ -410,7 +410,7 @@
 #neko-loader-panel{--border:#2b2326;--border-w:2px;--tab-radius:12px;--scoop:12px;--panel-bg:#ffc2c2;--card-bg:#fffdf8;--card-sub:#ffe0e0;--text:#2b2326;--muted:#6e5f64;--accent:#ff8f8f;--tab-color:#ffc2c2;color:#2b2326!important;font-size:14px;line-height:1.45}
 #neko-loader-panel *{box-sizing:border-box}
 #neko-loader-panel .shell{width:100%;max-width:520px;margin:0 auto}
-#neko-loader-panel .tabs{display:flex;align-items:flex-end;gap:4px;padding:0 12px;position:relative;z-index:3;overflow:visible}
+#neko-loader-panel .tabs{display:flex;align-items:flex-end;gap:4px;padding:0;position:relative;z-index:3;overflow:visible}
 #neko-loader-panel .tabs::-webkit-scrollbar{display:none}
 #neko-loader-panel .tab{appearance:none;border:var(--border-w) solid var(--border);border-bottom:none;border-radius:var(--tab-radius) var(--tab-radius) 0 0;padding:8px 14px 10px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;position:relative;flex:0 0 auto;transition:padding-bottom .12s ease;box-shadow:none}
 #neko-loader-panel .tab[data-theme="red"]{background:#ffc2c2}
@@ -423,7 +423,7 @@
 #neko-loader-panel .tab.active::before,#neko-loader-panel .tab.active::after{content:"";position:absolute;bottom:calc(var(--border-w)*-1);width:var(--scoop);height:calc(var(--scoop) + var(--border-w));pointer-events:none}
 #neko-loader-panel .tab.active::before{left:calc(var(--scoop)*-1 - var(--border-w));background:radial-gradient(circle at 0 0,transparent calc(var(--scoop) - .5px),var(--tab-color) calc(var(--scoop) - .5px),var(--tab-color) var(--scoop),var(--tab-color) calc(var(--scoop) + .5px))}
 #neko-loader-panel .tab.active::after{right:calc(var(--scoop)*-1 - var(--border-w));background:radial-gradient(circle at 100% 0,transparent calc(var(--scoop) - .5px),var(--tab-color) calc(var(--scoop) - .5px),var(--tab-color) var(--scoop),var(--tab-color) calc(var(--scoop) + .5px))}
-#neko-loader-panel .folder-body{background:var(--panel-bg);border:var(--border-w) solid var(--border);border-radius:14px;padding:14px;position:relative;z-index:1;display:flex;flex-direction:column;gap:12px}
+#neko-loader-panel .folder-body{background:var(--panel-bg);border:var(--border-w) solid var(--border);border-radius:0 14px 14px 14px;padding:14px;position:relative;z-index:1;display:flex;flex-direction:column;gap:12px}
 #neko-loader-panel .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 2px}
 #neko-loader-panel .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
 #neko-loader-panel .badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;font-size:11px;font-weight:700;border-radius:6px;border:1.5px solid var(--border);background:var(--card-bg);line-height:1.2;white-space:nowrap;color:var(--text)}
@@ -457,3 +457,6 @@
 #neko-loader-panel .neko-loader-plugin>span{min-width:0;overflow-wrap:anywhere}
 
 #neko-loader-panel button,#neko-loader-panel input,#neko-loader-panel select,#neko-loader-panel textarea{color:#2b2326!important}#neko-loader-panel .input::placeholder{color:#6e5f64!important;opacity:1}
+
+/* v1.8.4 头尾标签：首标签与面板左缘齐平，面板左上直角，外侧凹角去掉防叠角 */
+#neko-loader-panel .tab:first-child.active::before{display:none}
