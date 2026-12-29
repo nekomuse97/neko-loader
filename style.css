@@ -1,3 +1,217 @@
+/* Ver1229_6 内联共享令牌（不再 @import ../shared/，仓库无该同级目录） */
+/* Hy 全站视觉令牌 Ver1229_3：所有脚本窗口/条/面板共用一套间距、字号三档、边界、糖果 7 色。
+   跟随酒馆主题，不写死深底；汇文明朝体只套脚本窗口与条，不强制正文。 */
+:root {
+  --hy-font: "汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;
+  --hy-fs-title: calc(var(--mainFontSize, 15px) * 1.13); /* 第1档：模块标题 */
+  --hy-fs-body:  var(--mainFontSize, 15px);              /* 第2档：正常文字 */
+  --hy-fs-note:  calc(var(--mainFontSize, 15px) * 0.82); /* 第3档：小字说明 */
+  --hy-space-1: 4px;
+  --hy-space-2: 8px;
+  --hy-space-3: 12px;
+  --hy-space-4: 16px;
+  --hy-radius: 10px;
+  --hy-border: 1px solid var(--SmartThemeBorderColor, #555);
+  --hy-glow: 0 0 1px color-mix(in srgb, var(--SmartThemeQuoteColor, #e18a24) 45%, #fff);
+  --hy-pink:   #f38ba8;
+  --hy-orange: #fab387;
+  --hy-brown:  #a88b7d;
+  --hy-green:  #a6e3a1;
+  --hy-blue:   #89b4fa;
+  --hy-mauve:  #cba6f7;
+  --hy-red:    #e05252;
+  --hy-bg: var(--SmartThemeBlurTintColor, #222);
+  --hy-bg-back: var(--SmartThemeBGColor, #141110);
+  --hy-line: color-mix(in srgb, var(--SmartThemeBorderColor, #555) 55%, var(--hy-pink) 45%);
+  /* 统一模块底色：跟随酒馆底色，糖果色 16% 明度降饱和 */
+  --hy-mod-pink:   color-mix(in srgb, var(--hy-bg) 84%, var(--hy-pink) 16%);
+  --hy-mod-orange: color-mix(in srgb, var(--hy-bg) 84%, var(--hy-orange) 16%);
+  --hy-mod-brown:  color-mix(in srgb, var(--hy-bg) 84%, var(--hy-brown) 16%);
+  --hy-mod-green:  color-mix(in srgb, var(--hy-bg) 84%, var(--hy-green) 16%);
+  --hy-mod-blue:   color-mix(in srgb, var(--hy-bg) 84%, var(--hy-blue) 16%);
+  --hy-mod-mauve:  color-mix(in srgb, var(--hy-bg) 84%, var(--hy-mauve) 16%);
+  --hy-mod-red:    color-mix(in srgb, var(--hy-bg) 84%, var(--hy-red) 16%);
+  /* 标题条 26% */
+  --hy-hd-pink:   color-mix(in srgb, var(--hy-bg) 74%, var(--hy-pink) 26%);
+  --hy-hd-orange: color-mix(in srgb, var(--hy-bg) 74%, var(--hy-orange) 26%);
+  --hy-hd-brown:  color-mix(in srgb, var(--hy-bg) 74%, var(--hy-brown) 26%);
+  --hy-hd-green:  color-mix(in srgb, var(--hy-bg) 74%, var(--hy-green) 26%);
+  --hy-hd-blue:   color-mix(in srgb, var(--hy-bg) 74%, var(--hy-blue) 26%);
+  --hy-hd-mauve:  color-mix(in srgb, var(--hy-bg) 74%, var(--hy-mauve) 26%);
+  --hy-hd-red:    color-mix(in srgb, var(--hy-bg) 74%, var(--hy-red) 26%);
+}
+/* 通用大模块：整面底色 + 明确边界 + 标题条 + 内容区；不用外发光撑结构 */
+.hy-mod {
+  border: var(--hy-border);
+  border-radius: var(--hy-radius);
+  margin: 0 0 var(--hy-space-3);
+  background: var(--hy-mod-blue);
+  overflow: hidden;
+}
+.hy-mod > .hy-hd, .hy-mod > h4, .hy-mod > summary {
+  margin: 0;
+  padding: var(--hy-space-2) var(--hy-space-3);
+  text-align: center;
+  font-size: var(--hy-fs-title);
+  font-weight: 700;
+  border-bottom: var(--hy-border);
+  background: var(--hy-hd-blue);
+  color: var(--SmartThemeBodyColor, #eee);
+}
+.hy-mod > .hy-bd, .hy-mod > .hy-body {
+  padding: var(--hy-space-3);
+  font-size: var(--hy-fs-body);
+  line-height: 1.55;
+}
+.hy-note { font-size: var(--hy-fs-note); opacity: .82; line-height: 1.55; margin: var(--hy-space-1) 0; }
+.hy-row { display: flex; gap: var(--hy-space-2); flex-wrap: wrap; align-items: center; }
+.hy-btn {
+  padding: var(--hy-space-2) var(--hy-space-3);
+  min-height: 34px;
+  border: var(--hy-border);
+  border-radius: 7px;
+  background: var(--hy-bg);
+  color: var(--SmartThemeBodyColor, #eee);
+  font-family: var(--hy-font);
+  font-size: var(--hy-fs-body);
+  box-shadow: var(--hy-glow);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hy-input, .hy-mod input, .hy-mod select {
+  width: 100%;
+  padding: var(--hy-space-2) var(--hy-space-3);
+  border: var(--hy-border);
+  border-radius: 7px;
+  background: var(--hy-bg-back);
+  color: var(--SmartThemeBodyColor, #eee);
+  font-family: var(--hy-font);
+  font-size: var(--hy-fs-body);
+  box-sizing: border-box;
+}
+
+/* Ver1229_4 基础框架 CSS
+   口径：只做功能性区分，文本基本不改；文件夹标签连体（暴力填底色，不做水滴伪元素）、
+   模块套模块、可拉伸、折叠收纳、横竖同语法；基础日间配色。美化（发光/渐变/最终配色）后续。 */
+:root {
+  --hy4-font: "汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;
+  --hy4-fs-title: calc(var(--mainFontSize, 15px) * 1.13);
+  --hy4-fs-body: var(--mainFontSize, 15px);
+  --hy4-fs-note: calc(var(--mainFontSize, 15px) * 0.82);
+  --hy4-gap: 8px;
+  --hy4-pad: 12px;
+  --hy4-radius: 8px;
+  --hy4-line: 1px solid rgba(60, 60, 70, .55);          /* 基础描边：大小 1px */
+  --hy4-line-color: rgba(60, 60, 70, .55);
+  --hy4-line-alpha: .55;
+  --hy4-panel: #fbf7f0;                                 /* 基础日间底色 */
+  --hy4-panel-2: #f3ece1;
+  --hy4-head: #ead9c6;                                  /* 标题条 */
+  --hy4-tab: #f6e3d4;                                  /* 标签未选 */
+  --hy4-tab-on: #f2c9a8;                               /* 标签选中 = 面板同底色系 */
+  --hy4-body: #fffaf2;
+  --hy4-ink: #2c2622;
+  --hy4-ink-note: #6b615a;
+  --hy4-accent: #d98f6b;
+  --hy4-accent-2: #e8c37a;
+  --hy4-accent-3: #a8c98a;
+}
+/* 一整块文件夹标签卡：标签条 + 面板，暴力连体不做水滴 */
+.hy4-card {
+  display: flex; flex-direction: column;
+  width: 100%; min-width: 0; box-sizing: border-box;
+  margin: 0 0 var(--hy4-gap);
+  font-family: var(--hy4-font); font-size: var(--hy4-fs-body);
+  color: var(--hy4-ink);
+}
+.hy4-tabs {
+  display: flex; flex-wrap: wrap; gap: 2px;
+  padding: 0 0 0 var(--hy4-gap);
+}
+.hy4-tab {
+  padding: 6px 14px; border: var(--hy4-line);
+  border-bottom: none; border-radius: var(--hy4-radius) var(--hy4-radius) 0 0;
+  background: var(--hy4-tab); color: var(--hy4-ink);
+  font-size: var(--hy4-fs-body); cursor: pointer;
+  max-width: 100%; overflow-wrap: anywhere;
+}
+.hy4-tab.on {
+  background: var(--hy4-tab-on); font-weight: 700;
+}
+.hy4-panel {
+  border: var(--hy4-line); border-radius: 0 var(--hy4-radius) var(--hy4-radius) var(--hy4-radius);
+  background: var(--hy4-panel);
+  padding: var(--hy4-pad);
+  min-width: 0; box-sizing: border-box;
+}
+/* 标题条 + 内容区 */
+.hy4-head {
+  margin: 0 0 var(--hy4-gap); padding: var(--hy4-gap) var(--hy4-pad);
+  border: var(--hy4-line); border-radius: var(--hy4-radius);
+  background: var(--hy4-head);
+  font-size: var(--hy4-fs-title); font-weight: 700; text-align: center;
+}
+.hy4-body { padding: 0; font-size: var(--hy4-fs-body); line-height: 1.55; }
+.hy4-note { font-size: var(--hy4-fs-note); color: var(--hy4-ink-note); line-height: 1.55; margin: 4px 0; }
+/* 模块套模块：可拉伸网格，横竖都同语法 */
+.hy4-grid {
+  display: grid; gap: var(--hy4-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: start;
+}
+.hy4-grid > .hy4-cell {
+  border: var(--hy4-line); border-radius: var(--hy4-radius);
+  background: var(--hy4-body); padding: var(--hy4-pad);
+  min-width: 0; box-sizing: border-box;
+}
+.hy4-cell.wide { grid-column: 1 / -1; }
+.hy4-cell.tall { grid-row: span 2; }
+/* 子块配色只做基础日间区分，不发光不渐变 */
+.hy4-cell.c1 { background: #fde8d8; }
+.hy4-cell.c2 { background: #fbefc9; }
+.hy4-cell.c3 { background: #e7f0d9; }
+/* 折叠收纳：功能直达，不长页拖到底 */
+.hy4-fold { border: var(--hy4-line); border-radius: var(--hy4-radius); margin: 0 0 var(--hy4-gap); background: var(--hy4-panel-2); }
+.hy4-fold > summary {
+  padding: var(--hy4-gap) var(--hy4-pad); cursor: pointer;
+  font-size: var(--hy4-fs-title); font-weight: 700; list-style: none;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.hy4-fold > summary::-webkit-details-marker { display: none; }
+.hy4-fold > summary::after { content: '▸'; font-size: var(--hy4-fs-note); }
+.hy4-fold[open] > summary::after { content: '▾'; }
+.hy4-fold > .hy4-body { padding: var(--hy4-pad); }
+/* 行 / 按钮 / 输入：等距、同高、对齐参考线 */
+.hy4-row { display: flex; gap: var(--hy4-gap); flex-wrap: wrap; align-items: center; }
+.hy4-row > * { min-width: 0; }
+.hy4-btn {
+  padding: var(--hy4-gap) var(--hy4-pad); min-height: 34px;
+  border: var(--hy4-line); border-radius: var(--hy4-radius);
+  background: var(--hy4-panel-2); color: var(--hy4-ink);
+  font-family: var(--hy4-font); font-size: var(--hy4-fs-body);
+  cursor: pointer; white-space: nowrap;
+}
+.hy4-input, .hy4-select {
+  width: 100%; padding: var(--hy4-gap) var(--hy4-pad);
+  border: var(--hy4-line); border-radius: var(--hy4-radius);
+  background: #fff; color: var(--hy4-ink);
+  font-family: var(--hy4-font); font-size: var(--hy4-fs-body); box-sizing: border-box;
+}
+.hy4-line-item {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--hy4-gap);
+  padding: var(--hy4-gap) var(--hy4-pad); margin: 4px 0;
+  border: var(--hy4-line); border-radius: var(--hy4-radius); background: var(--hy4-body);
+}
+.hy4-ver {
+  flex: 0 0 auto; white-space: nowrap;
+  border: var(--hy4-line); border-radius: 999px; padding: 1px 9px;
+  font-size: var(--hy4-fs-note); font-weight: 700; background: var(--hy4-panel-2);
+}
+/* 描边组合应用：只留大小/颜色/透明度三个变量，后续美化可直接换 */
+.hy4-stroke-soft { --hy4-line: 1px solid rgba(60,60,70,.30); }
+.hy4-stroke-strong { --hy4-line: 2px solid rgba(60,60,70,.75); }
+.hy4-stroke-accent { --hy4-line: 1px solid rgba(217,143,107,.85); }
+
 /* neko 加载器 Ver1229_3：大模块上下叠、边界明确、等距三档字号；跟随酒馆底色与共享令牌 */
 /* Hy 全站视觉令牌 Ver1229_3：所有脚本窗口/条/面板共用一套间距、字号三档、边界、糖果 7 色。
    跟随酒馆主题，不写死深底；汇文明朝体只套脚本窗口与条，不强制正文。 */
