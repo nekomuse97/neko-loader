@@ -18,7 +18,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'v1.9.8';
-  const LOADER_SEMVER = '1.9.8';
+  const LOADER_SEMVER = '1.9.9';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -973,7 +973,7 @@
       if (cfg.token) doUpdate();
     };
     wrap.querySelector('#neko-loader-update').onclick = doUpdate;
-    wrap.querySelectorAll('button[data-float-mode]').forEach(btn => btn.onclick = () => { cfg.floatMode = btn.dataset.floatMode; saveCfg(); applyFloatMode(); toast(cfg.floatMode === 'qr' ? '仅QR模式：悬浮图标已藏' : '悬浮窗模式', 'success'); openPanel(); });
+    wrap.querySelectorAll('button[data-float-mode]').forEach(btn => btn.onclick = () => { if (cfg.floatMode === btn.dataset.floatMode) return; cfg.floatMode = btn.dataset.floatMode; saveCfg(); applyFloatMode(); wrap.querySelectorAll('button[data-float-mode]').forEach(b => b.classList.toggle('primary', b.dataset.floatMode === cfg.floatMode)); toast(cfg.floatMode === 'qr' ? '仅QR模式：悬浮图标已藏' : '悬浮窗模式', 'success'); }); // v1.9.9 原地切高亮，不重建面板不滚动，治点击抽筋
     wrap.querySelectorAll('button[data-toggle-slug]').forEach(btn => btn.onclick = async () => {
       const on = btn.dataset.on === '1';
       btn.disabled = true; btn.textContent = on ? '开启中…' : '关闭中…';

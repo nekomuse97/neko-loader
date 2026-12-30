@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "nekomuse97",
-  "version": "1.9.8",
+  "version": "1.9.9",
   "homePage": "https://github.com/nekomuse97/neko-loader",
   "description": "neko 脚本/插件加载器：私有仓 token 拉取更新、启停与卸载清理、糖果色文件夹面板、未启用单点加回、原地更新不刷新、只更新开启在用、默认休眠手动拉取、关脚本 dispose 摘 DOM 样式归 0、token 服务器同步。不接管宿主弹窗/二级页显隐（窗口守卫已剥离）。"
 }
