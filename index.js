@@ -17,7 +17,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.8.8';
+  const LOADER_SEMVER = '1.8.9';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -47,41 +47,72 @@
   // 生命周期壳底座（第一批，哈吉米审定）：子脚本观察器/监听/定时器全经 createScriptScope 登记，
   // 同名新实例创建自动 dispose 旧实例，源头杜绝引用拿错销毁失效与热更新叠代。
   // 脚本自带同实现兜底（酒馆助手直装无加载器时）；此处先定义，子脚本 eval 时直接用底座版。
-  /* 生命周期壳 createScriptScope（第一批，哈吉米审定）：观察器/监听/定时器全经它登记，
-     同名新实例创建时自动 dispose 旧实例，杜绝引用拿错销毁失效与热更新叠代。
-     加载器底座提供同一实现；无加载器（酒馆助手直装）时脚本自带兜底。 */
-  if (!host.__nekoCreateScriptScope) {
+  /* 生命周期壳 createScriptScope v2（哈吉米模板+第一批合并）：观察器/监听/定时器全经它登记，
+     同名新实例自动 dispose 旧实例防叠代；回调 guard 错误计数熔断；流式期间可暂停观察器。 */
+  if (!host.__nekoCreateScriptScope || (host.__nekoScopeVersion || 0) < 2) {
+    host.__nekoScopeVersion = 2;
     host.__nekoScriptScopes = host.__nekoScriptScopes || {};
-    host.__nekoCreateScriptScope = function (name) {
+    host.__nekoStreamState = host.__nekoStreamState || { active: false, listeners: new Set() };
+    host.__nekoSetStreaming = function (active) {
+      const st = host.__nekoStreamState;
+      if (st.active === !!active) return;
+      st.active = !!active;
+      st.listeners.forEach(fn => { try { fn(st.active); } catch (e) {} });
+    };
+    host.__nekoCreateScriptScope = function (name, options) {
+      const maxErrors = (options && options.maxErrors) || 10;
       const prev = host.__nekoScriptScopes[name];
       if (prev) { try { prev.dispose(); } catch (e) {} }
       const observers = new Set(), listeners = [], intervals = new Set(), timeouts = new Set(), cleanups = [];
-      let disposed = false;
+      let disposed = false, errorCount = 0;
+      const guard = fn => function (...args) {
+        if (disposed) return;
+        try { return fn.apply(this, args); } catch (err) {
+          errorCount += 1;
+          try { options && options.onError && options.onError(err, errorCount); } catch (e) {}
+          if (errorCount >= maxErrors) { try { console.error('[' + name + '] 错误达上限自动熔断卸载', err); } catch (e) {} scope.dispose(); }
+        }
+      };
+      const onStreamChange = active => {
+        if (disposed) return;
+        observers.forEach(en => {
+          if (!en.pauseOnStream) return;
+          if (active && !en.paused) { try { en.ob.disconnect(); } catch (e) {} en.paused = true; }
+          else if (!active && en.paused) { try { en.ob.observe(en.target, en.options); } catch (e) {} en.paused = false; }
+        });
+      };
       const scope = {
         name,
-        watch(target, options, cb) {
-          const ob = new host.MutationObserver(cb);
-          ob.observe(target, options);
-          observers.add(ob);
-          return ob;
+        isDisposed: () => disposed,
+        isStreaming: () => host.__nekoStreamState.active,
+        watch(target, options2, cb, opts) {
+          const en = { ob: new host.MutationObserver(guard(cb)), target, options: options2, pauseOnStream: !!(opts && opts.pauseOnStream), paused: false };
+          if (en.pauseOnStream && host.__nekoStreamState.active) en.paused = true;
+          else en.ob.observe(target, options2);
+          observers.add(en);
+          return en.ob;
         },
         on(target, type, fn, opts) {
-          target.addEventListener(type, fn, opts);
-          listeners.push([target, type, fn, opts]);
-          return fn;
+          const wrapped = guard(fn);
+          target.addEventListener(type, wrapped, opts);
+          const rec = [target, type, wrapped, opts];
+          listeners.push(rec);
+          return () => { try { target.removeEventListener(type, wrapped, opts); } catch (e) {} const i = listeners.indexOf(rec); if (i >= 0) listeners.splice(i, 1); };
         },
-        interval(fn, ms) { const id = host.setInterval(fn, ms); intervals.add(id); return id; },
+        interval(fn, ms) { const id = host.setInterval(guard(fn), ms); intervals.add(id); return id; },
         timeout(fn, ms) {
-          const id = host.setTimeout(() => { timeouts.delete(id); fn(); }, ms);
+          const id = host.setTimeout(() => { timeouts.delete(id); guard(fn)(); }, ms);
           timeouts.add(id); return id;
         },
         clearInterval(id) { intervals.delete(id); host.clearInterval(id); },
         clearTimeout(id) { timeouts.delete(id); host.clearTimeout(id); },
         add(fn) { cleanups.push(fn); return fn; },
-        counts() { return { observers: observers.size, listeners: listeners.length, intervals: intervals.size, timeouts: timeouts.size, disposed }; },
+        addCleanup(fn) { cleanups.push(fn); return fn; },
+        counts() { return { observers: observers.size, paused: [...observers].filter(e => e.paused).length, listeners: listeners.length, intervals: intervals.size, timeouts: timeouts.size, errors: errorCount, disposed }; },
         dispose() {
           if (disposed) return; disposed = true;
-          observers.forEach(o => { try { o.disconnect(); } catch (e) {} }); observers.clear();
+          host.__nekoStreamState.listeners.delete(onStreamChange);
+          observers.forEach(en => { try { en.ob.disconnect(); } catch (e) {} }); observers.clear();
           listeners.splice(0).forEach(([t, type, fn, opts]) => { try { t.removeEventListener(type, fn, opts); } catch (e) {} });
           intervals.forEach(id => host.clearInterval(id)); intervals.clear();
           timeouts.forEach(id => host.clearTimeout(id)); timeouts.clear();
@@ -89,6 +120,7 @@
           if (host.__nekoScriptScopes[name] === scope) delete host.__nekoScriptScopes[name];
         },
       };
+      host.__nekoStreamState.listeners.add(onStreamChange);
       host.__nekoScriptScopes[name] = scope;
       return scope;
     };
