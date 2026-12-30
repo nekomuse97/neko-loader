@@ -16,8 +16,8 @@
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = 'v1.9.5';
-  const LOADER_SEMVER = '1.9.5';
+  const LOADER_VER = 'v1.9.6';
+  const LOADER_SEMVER = '1.9.6';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -145,6 +145,332 @@
   let appReady = false;
   const readyCallbacks = [];
   function whenAppReady(cb) { if (appReady) { try { cb(); } catch (e) {} } else readyCallbacks.push(cb); }
+  function installWindowGuard() {
+  /* neko 窗口守卫（唯一一处，加载器所有；切片2打回重收口删 12 份脚本副本）（2026-12-27 sir 定）：全部脚本窗口非全屏、可拖、可调、右上角 − 最小化悬浮 + × 关闭、
+     点外部关（内部报错也关得掉）、汇文明朝体字号跟随酒馆；聊天页专属条（报错/额度/音乐/贴边/徽章）二级页隐藏。
+     v2 修 v1：只有 × 没 −；云日志新版面板扫不到（改原生自带 −，守卫不重复套）；重开丢 ×/◢/点外部关
+     （cleanup 清标记、chrome 丢了重套）；酒馆弹窗覆盖补全（认 neko 标记弹窗）；modal 弹窗 chrome 挂进弹窗内
+     （挂 body 会被 top layer 压住点不到）；去掉每次点击全扫。
+     零常驻占用：只监听具体挂载点（抽屉本体 class/open、body/documentElement 直接子节点、dialog 本体 open），防抖扫描；无轮询、无 body 全子树观察。 */
+  ;(function () { try {
+    var host = (window.parent && window.parent !== window) ? window.parent : window;
+    var doc = host.document;
+    /* 字体守卫已砍（2026-12-30 sir 令）：禁全局字体/全页重算，面板字体走各自作用域选择器；只清旧守卫残留。 */
+    ['neko-font-guard-v2','neko-font-guard-v3','neko-font-guard-v4'].forEach(function(id){var o=doc.getElementById(id);if(o)o.remove();});
+    if (host.__nekoWindowGuardV2) { host.__nekoWindowGuardV2.scan(); return; }
+    var guardScope = host.__nekoCreateScriptScope('window-guard'); /* 守卫单例 scope：只有真正安装守卫的副本创建，观察器/监听/定时器全经它登记 */
+    guardScope.add(function () { if (host.__nekoWindowGuardV2 && host.__nekoWindowGuardV2.scope === guardScope) delete host.__nekoWindowGuardV2; });
+    guardScope.add(function () { var w=doc.getElementById('neko-window-guard-style'); if(w)w.remove(); if(doc.body)doc.body.classList.remove('neko-secondary-open'); });
+    var ws = doc.getElementById('neko-window-guard-style') || doc.createElement('style');
+    ws.id = 'neko-window-guard-style';
+    ws.textContent = '.neko-win{position:fixed!important;margin:0!important;transform:none!important;box-sizing:border-box!important;'
+      + 'max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;resize:both;overflow:auto!important}'
+      + 'dialog.neko-win{padding:0!important}dialog.neko-win::backdrop{background:rgba(0,0,0,.35)}'
+      + '.neko-win .popup-body{height:100%;display:flex;flex-direction:column;box-sizing:border-box}'
+      + '.neko-win .popup-content{flex:1 1 auto;min-height:0;overflow:auto}'
+      + '.neko-win.neko-win-shade{overflow:hidden!important;height:46px!important;min-height:46px!important;max-height:46px!important}'
+      + '.neko-win-btn{position:fixed;z-index:2147483646;width:32px;height:32px;padding:0;border-radius:8px;cursor:pointer;'
+      + 'background:#fffdf8;color:#2b2326;'
+      + 'border:1.5px solid #2b2326;box-shadow:none;'
+      + 'font-size:calc(var(--mainFontSize,15px)*1.1);line-height:1;writing-mode:horizontal-tb}'
+      + '.neko-win-grip{position:fixed;z-index:2147483646;width:28px;height:28px;cursor:nwse-resize;touch-action:none;'
+      + 'color:#2b2326;opacity:.75;font-size:calc(var(--mainFontSize,15px)*0.93);line-height:28px;text-align:center;user-select:none;-webkit-user-select:none}'
+      + '.neko-win-chip{position:fixed;z-index:2147483646;display:flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border-radius:8px;'
+      + 'background:#fffac2;'
+      + 'color:#2b2326;border:1.5px solid #2b2326;'
+      + 'box-shadow:none;cursor:pointer;touch-action:none;'
+      + 'font-size:calc(var(--mainFontSize,15px)*0.87);line-height:1.6;writing-mode:horizontal-tb;white-space:nowrap}'
+      + '.neko-win-chip button{flex:none;width:28px;height:28px;padding:0;border:none;background:transparent;color:inherit;cursor:pointer;font-size:inherit;line-height:1}'
+      + '.neko-win-btn:active,.neko-win-chip button:active{transform:scale(.94)}'
+      /* 聊天页专属条二级页隐藏：抽屉（世界书/插件/表格等）或弹窗打开时一律不串页盖人，纯 CSS 即时生效不靠轮询 */
+      + 'body.neko-secondary-open #pvp_countdown_badge,'
+      + 'body.neko-secondary-open #pvp_balance_bar,'
+      + 'body.neko-secondary-open #neko-music-dock,'
+      + 'body.neko-secondary-open .neko-unified-entry,'
+      + 'body.neko-secondary-open #neko-edge-toggle,'
+      + 'body.neko-secondary-open #neko-lag-mini,'
+      + 'body.neko-secondary-open #neko-del-guard-banner,'
+      + 'body.neko-secondary-open #pvp_countdown_badge,body.neko-secondary-open #pvp_balance_bar,'
+      + 'body.neko-secondary-open #neko-music-dock,body.neko-secondary-open .neko-unified-entry,'
+      + 'body.neko-secondary-open #neko-edge-toggle,body.neko-secondary-open #neko-lag-mini'
+      + '{display:none!important}';
+    if (!ws.isConnected) (doc.head || doc.documentElement).appendChild(ws);
+    function ctx() { try { return host.SillyTavern && host.SillyTavern.getContext ? host.SillyTavern.getContext() : null; } catch (e) { return null; } }
+    function loadGeo() {
+      try { var c = ctx(); if (c && c.extensionSettings && c.extensionSettings.neko_window_guard) return c.extensionSettings.neko_window_guard; } catch (e) {}
+      try { return JSON.parse(host.localStorage.getItem('neko_window_guard') || '{}'); } catch (e) { return {}; }
+    }
+    var geo = loadGeo() || {};
+    var saveTimer = null;
+    function saveGeo() {
+      guardScope.clearTimeout(saveTimer);
+      saveTimer = guardScope.timeout(function () {
+        try { var c = ctx(); if (c && c.extensionSettings) { c.extensionSettings.neko_window_guard = geo; if (c.saveSettingsDebounced) c.saveSettingsDebounced(); } } catch (e) {}
+        try { host.localStorage.setItem('neko_window_guard', JSON.stringify(geo)); } catch (e) {}
+      }, 300);
+    }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function applyWin(el, key, closeFn, opts) {
+      if (!el) return;
+      var prev = el.__nekoWinV2;
+      if (prev) {
+        if (prev.chromeConnected()) return;
+        prev.cleanup(); // chrome 被宿主重绘冲掉：清旧状态重套，不丢 ×/−/点外部关
+      }
+      delete el.__nekoWin; // v1 残留标记不挡 v2
+      opts = opts || {};
+      var isDialog = el.tagName === 'DIALOG';
+      var mount = isDialog ? el : doc.body; // modal 弹窗在 top layer，chrome 挂 body 会被压住
+      el.classList.add('neko-win');
+      var vw = host.innerWidth || 390, vh = host.innerHeight || 844;
+      var rect = el.getBoundingClientRect();
+      var g = geo[key] || {};
+      var w = clamp(g.w || opts.w || rect.width || 520, 240, vw - 16);
+      var h = clamp(g.h || opts.h || rect.height || Math.round(vh * 0.7), 180, vh - 16);
+      var x = clamp(g.x != null ? g.x : Math.round((vw - w) / 2), 4, Math.max(4, vw - w - 4));
+      var y = clamp(g.y != null ? g.y : Math.round((vh - h) / 2), 4, Math.max(4, vh - h - 4));
+      var minimized = false, chipX = null, chipY = null, dead = false;
+      var offs = []; /* 本窗口经 guardScope 登记的监听注销函数，cleanup 时全注销防登记泄漏 */
+      function place() {
+        var ph = minimized && isDialog ? 46 : h;
+        if (!(minimized && !isDialog)) {
+          el.style.setProperty('left', x + 'px', 'important');
+          el.style.setProperty('top', y + 'px', 'important');
+          el.style.setProperty('width', w + 'px', 'important');
+          el.style.setProperty('height', ph + 'px', 'important');
+          el.style.setProperty('right', 'auto', 'important');
+          el.style.setProperty('bottom', 'auto', 'important');
+        }
+        minBtn.style.left = (x + w - 74) + 'px'; minBtn.style.top = (y + 6) + 'px';
+        xBtn.style.left = (x + w - 38) + 'px'; xBtn.style.top = (y + 6) + 'px';
+        grip.style.left = (x + w - 30) + 'px'; grip.style.top = (y + ph - 30) + 'px';
+        var chromeDisplay = minimized && !isDialog ? 'none' : '';
+        minBtn.style.display = chromeDisplay; xBtn.style.display = chromeDisplay;
+        grip.style.display = minimized ? 'none' : '';
+        if (chip) {
+          chip.style.display = minimized && !isDialog ? 'flex' : 'none';
+          if (chipX != null) { chip.style.left = chipX + 'px'; chip.style.top = chipY + 'px'; }
+        }
+      }
+      function remember() { geo[key] = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }; saveGeo(); }
+      function cleanup() {
+        if (dead) return; dead = true;
+        offs.splice(0).forEach(function (off) { off(); });
+        [minBtn, xBtn, grip, chip].forEach(function (n) { if (n) n.remove(); });
+        if (ro) ro.disconnect();
+        el.classList.remove('neko-win-shade');
+        if (el.__nekoWinV2 === state) delete el.__nekoWinV2;
+      }
+      function doClose() { cleanup(); try { closeFn(); } catch (e) { try { el.remove(); } catch (e2) {} } }
+      function setMin(v) {
+        minimized = v;
+        minBtn.textContent = v ? '▢' : '−';
+        minBtn.title = v ? '恢复窗口' : '最小化';
+        if (isDialog) {
+          el.classList.toggle('neko-win-shade', v);
+        } else if (v) {
+          el.style.setProperty('display', 'none', 'important');
+          if (chipX == null) {
+            chipX = clamp(x + w - 120, 4, Math.max(4, host.innerWidth - 124));
+            chipY = clamp(y, 4, Math.max(4, host.innerHeight - 40));
+          }
+        } else {
+          el.style.removeProperty('display');
+        }
+        place();
+      }
+      var minBtn = doc.createElement('button');
+      minBtn.type = 'button'; minBtn.className = 'neko-win-btn neko-win-min'; minBtn.textContent = '−'; minBtn.title = '最小化';
+      offs.push(guardScope.on(minBtn, 'click', function (e) { e.stopPropagation(); setMin(!minimized); }));
+      mount.appendChild(minBtn);
+      var xBtn = doc.createElement('button');
+      xBtn.type = 'button'; xBtn.className = 'neko-win-btn neko-win-x'; xBtn.textContent = '×'; xBtn.title = '关闭';
+      offs.push(guardScope.on(xBtn, 'click', function (e) { e.stopPropagation(); doClose(); }));
+      mount.appendChild(xBtn);
+      var grip = doc.createElement('div');
+      grip.className = 'neko-win-grip'; grip.textContent = '◢'; grip.title = '拖动调大小';
+      mount.appendChild(grip);
+      var chip = null;
+      if (!isDialog) {
+        chip = doc.createElement('div');
+        chip.className = 'neko-win-chip';
+        var chipLabel = doc.createElement('span');
+        chipLabel.textContent = opts.label || key;
+        var chipXBtn = doc.createElement('button');
+        chipXBtn.type = 'button'; chipXBtn.textContent = '×'; chipXBtn.title = '关闭';
+        offs.push(guardScope.on(chipXBtn, 'click', function (e) { e.stopPropagation(); doClose(); }));
+        chip.appendChild(chipLabel); chip.appendChild(chipXBtn);
+        chip.title = '点恢复窗口，可拖动';
+        offs.push(guardScope.on(chip, 'click', function (e) { if (!chip.__moved) setMin(false); }));
+        offs.push(guardScope.on(chip, 'pointerdown', function (e) {
+          if (e.target === chipXBtn) return;
+          var sx = e.clientX, sy = e.clientY, ox = chipX, oy = chipY; chip.__moved = false;
+          function mv(ev) {
+            if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 6) chip.__moved = true;
+            chipX = clamp(ox + ev.clientX - sx, 0, Math.max(0, host.innerWidth - 80));
+            chipY = clamp(oy + ev.clientY - sy, 0, Math.max(0, host.innerHeight - 36));
+            place();
+          }
+          function up() {
+            offMove(); offUp();
+            guardScope.timeout(function () { chip.__moved = false; }, 50);
+          }
+          var offMove = guardScope.on(doc, 'pointermove', mv, true);
+          var offUp = guardScope.on(doc, 'pointerup', up, true);
+        }));
+        doc.body.appendChild(chip);
+      }
+      var state = {
+        key: key, cleanup: cleanup,
+        chromeConnected: function () { return minBtn.isConnected && xBtn.isConnected && grip.isConnected; },
+        isMinimized: function () { return minimized; },
+      };
+      el.__nekoWinV2 = state;
+      place();
+      var ro = null;
+      try {
+        ro = new host.ResizeObserver(function () {
+          if (dead) return;
+          if (!el.isConnected) { cleanup(); return; }
+          if (minimized) return;
+          var r = el.getBoundingClientRect();
+          if (Math.abs(r.width - w) > 2 || Math.abs(r.height - h) > 2) { w = r.width; h = r.height; place(); remember(); }
+        });
+        ro.observe(el);
+      } catch (e) {}
+      function onResize() {
+        vw = host.innerWidth || 390; vh = host.innerHeight || 844;
+        w = clamp(w, 240, vw - 16); h = clamp(h, 180, vh - 16);
+        x = clamp(x, 4, Math.max(4, vw - w - 4)); y = clamp(y, 4, Math.max(4, vh - h - 4));
+        place();
+      }
+      offs.push(guardScope.on(host, 'resize', onResize));
+      offs.push(guardScope.on(el, 'pointerdown', function (e) {
+        if (minimized) return;
+        if (e.target.closest && e.target.closest('button,input,select,textarea,a,label,[contenteditable="true"],.neko-win-btn,.neko-win-grip,.neko-win-chip')) return;
+        var r = el.getBoundingClientRect();
+        if (e.clientY - r.top > 56) return;
+        e.preventDefault();
+        var sx = e.clientX, sy = e.clientY, ox = x, oy = y;
+        function mv(ev) {
+          x = clamp(ox + ev.clientX - sx, 4, Math.max(4, host.innerWidth - w - 4));
+          y = clamp(oy + ev.clientY - sy, 4, Math.max(4, host.innerHeight - h - 4));
+          place();
+        }
+        function up() { offMove(); offUp(); remember(); }
+        var offMove = guardScope.on(doc, 'pointermove', mv, true);
+        var offUp = guardScope.on(doc, 'pointerup', up, true);
+      }, true));
+      offs.push(guardScope.on(grip, 'pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var sx = e.clientX, sy = e.clientY, ow = w, oh = h;
+        function mv(ev) {
+          w = clamp(ow + ev.clientX - sx, 240, host.innerWidth - x - 4);
+          h = clamp(oh + ev.clientY - sy, 180, host.innerHeight - y - 4);
+          place();
+        }
+        function up() { offMove(); offUp(); remember(); }
+        var offMove = guardScope.on(doc, 'pointermove', mv, true);
+        var offUp = guardScope.on(doc, 'pointerup', up, true);
+      }));
+      function onOutside(e) {
+        if (dead || minimized) return;
+        if (!el.isConnected) { cleanup(); return; }
+        if (e.target === xBtn || e.target === minBtn || e.target === grip || (chip && chip.contains(e.target))) return;
+        if (el.contains(e.target) && e.target !== el) return;
+        var r = el.getBoundingClientRect();
+        var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (inside && e.target !== el) return;
+        if (!inside || e.target === el) {
+          if (opts.exempt !== false && e.target.closest && e.target.closest('#send_textarea,#send_but,#mes_stop,.qr--button,#qr--bar,#send_form')) return;
+          doClose();
+        }
+      }
+      offs.push(guardScope.on(doc, 'pointerdown', onOutside, true));
+      el.querySelectorAll('button').forEach(function (b) { if ((b.textContent || '').trim() === '关闭') b.textContent = '×'; });
+    }
+    function dialogClose(dlg) {
+      return function () {
+        var btns = dlg.querySelectorAll('.popup-controls button, .popup-button-ok, .popup-button-cancel');
+        var cancel = null, ok = null;
+        btns.forEach(function (b) {
+          var t = (b.textContent || '').trim();
+          if (/取消|×/.test(t)) cancel = cancel || b;
+          else ok = ok || b;
+        });
+        if (cancel) { cancel.click(); return; }
+        if (ok && /关闭|×/.test((ok.textContent || '').trim())) { ok.click(); return; }
+        try { dlg.close(); } catch (e) { dlg.remove(); }
+      };
+    }
+    function scan() {
+      try {
+        var secOpen = host.innerWidth <= 640 && !!doc.querySelector('.drawer-content.openDrawer:not(.pinnedOpen),dialog[open]'); // sir定:电脑贴边在页面外不用管,只手机二级页隐藏
+        if (doc.body && doc.body.classList.contains('neko-secondary-open') !== secOpen) doc.body.classList.toggle('neko-secondary-open', secOpen);
+        var confirmBox = doc.getElementById('neko-del-guard-confirm');
+        if (confirmBox && confirmBox.firstElementChild) {
+          confirmBox.style.background = 'transparent'; confirmBox.style.pointerEvents = 'none';
+          confirmBox.firstElementChild.style.pointerEvents = 'auto';
+          applyWin(confirmBox.firstElementChild, 'del-guard', function () { confirmBox.remove(); }, { w: 360, h: 220, exempt: false, label: '删楼层确认' });
+        }
+        doc.querySelectorAll('dialog[open]').forEach(function (dlg) {
+          var key = null, w = 560, label = '窗口';
+          if (dlg.querySelector('#pvp_settings_scroll')) { key = 'retry-settings'; label = '重试设置'; }
+          else if (dlg.querySelector('.hgr-root')) { key = 'huiguorou'; w = 760; label = '回锅肉'; }
+          else if (dlg.querySelector('#neko-table-rescue')) { key = 'table-rescue'; w = 720; label = '表格拯救'; }
+          else if (dlg.querySelector('[id^="pvp_"],[class*="pvp-"]')) { key = 'retry-popup'; label = '重试'; }
+          else if (dlg.querySelector('[id*="neko-"],[class*="neko-"],[class*="hgr-"]')) { key = 'neko-popup'; label = '窗口'; }
+          if (key) applyWin(dlg, key, dialogClose(dlg), { w: w, h: Math.round((host.innerHeight || 844) * 0.8), label: label });
+        });
+        var tr = doc.getElementById('neko-table-rescue');
+        if (tr && !tr.closest('dialog') && host.getComputedStyle(tr).position === 'fixed') {
+          applyWin(tr, 'table-rescue', function () { tr.remove(); }, { w: 720, h: Math.round((host.innerHeight || 844) * 0.8), label: '表格拯救' });
+        }
+      } catch (e) {}
+    }
+    var scanTimer = null;
+    function scheduleScan() { guardScope.clearTimeout(scanTimer); scanTimer = guardScope.timeout(scan, 60); }
+    try {
+    /* 观察单主权（切片2打回重收口）：守卫只在加载器一处，2 只观察器全经 guardScope 登记，
+       无全局壳、无订阅套娃。body 直接子节点（dialog/弹窗挂载）+ #top-settings-holder
+       子树 class/open（酒馆抽屉都在其内，源码核实）。
+       click 捕获只作过滤兜底、不狂刷：仅点中抽屉开关/dialog 控件时才防抖 60ms 补扫，
+       普通点击零扫描。兜底边界（不冒充无漏检）：holder 之外新挂的抽屉、已挂载 dialog
+       的 open 属性变化观察器看不到，靠过滤 click + 流式结束补扫收敛；漏检期间二级页
+       隐藏晚一步，不丢窗口、不重复套 chrome（applyWin 有 chromeConnected 守卫）。 */
+      var onGuardMutations = function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var rec = muts[i];
+          if (rec.type === 'attributes') { if (rec.target && (rec.target.tagName === 'DIALOG' || (rec.target.classList && rec.target.classList.contains('drawer-content')))) { scheduleScan(); return; } continue; }
+          var nodes = [];
+          rec.addedNodes.forEach(function (n) { nodes.push(n); });
+          rec.removedNodes.forEach(function (n) { nodes.push(n); });
+          for (var j = 0; j < nodes.length; j++) {
+            var n = nodes[j];
+            if (n.nodeType !== 1) continue;
+            if ((n.matches && n.matches('dialog,.popup,#pvp_settings_scroll,.hgr-root,#neko-table-rescue,#neko-del-guard-confirm,[id^="pvp_"]'))
+              || (n.querySelector && n.querySelector('dialog,.popup,#pvp_settings_scroll,.hgr-root,#neko-table-rescue,#neko-del-guard-confirm'))) { scheduleScan(); return; }
+          }
+        }
+      };
+      if (doc.body) guardScope.watch(doc.body, { childList: true, subtree: false }, onGuardMutations, { pauseOnStream: true });
+      var topHolder = doc.getElementById('top-settings-holder');
+      if (topHolder) guardScope.watch(topHolder, { attributes: true, subtree: true, attributeFilter: ['class', 'open'], attributeOldValue: true }, onGuardMutations, { pauseOnStream: true });
+      guardScope.on(doc, 'click', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('.drawer-toggle,.drawer-content dialog,.popup-controls,#top-settings-holder .drawer-icon,button[data-i18n]')) scheduleScan();
+      }, true);
+      if (host.__nekoStreamState && host.__nekoStreamState.listeners) {
+        var onGuardStreamEnd = function (active) { if (!active) scheduleScan(); };
+        host.__nekoStreamState.listeners.add(onGuardStreamEnd);
+        guardScope.add(function () { host.__nekoStreamState.listeners.delete(onGuardStreamEnd); });
+      }
+    } catch (e) {}
+    host.__nekoWindowGuardV2 = { scan: scan, version: 'v2', scope: guardScope };
+    scan();
+  } catch (e) {} })();
+  }
+  whenAppReady(installWindowGuard);
   function markAppReady() {
     if (appReady) return; appReady = true; host.__nekoAppReady = true;
     readyCallbacks.splice(0).forEach(cb => { try { cb(); } catch (e) {} });
@@ -772,6 +1098,7 @@
     if (gStates) markSeen(pack.manifest.scripts.filter(s => gStates.get(s.slug)?.present).map(s => s.slug));
     const offSlugs = new Set(pack.manifest.scripts.filter(s => !gStates?.get(s.slug)?.enabled && !isBrandNew(s.slug, gStates)).map(s => s.slug));
     if (hasRun) teardown();
+    installWindowGuard(); // teardown 会卸守卫，跑子脚本前重装唯一守卫（已在场只补扫）
     hasRun = true;
     currentPack = pack;
     collectingButtons = true;
