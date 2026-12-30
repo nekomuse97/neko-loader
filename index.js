@@ -17,7 +17,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.8.9';
+  const LOADER_SEMVER = '1.9.0';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -172,7 +172,7 @@
   function syncCfgToServer() {
     try {
       const c = stCtx(); if (!c || !c.extensionSettings) return false;
-      c.extensionSettings[SERVER_KEY] = { token: cfg.token || '', disabled: cfg.disabled, updatedAt: cfg.updatedAt || Date.now() };
+      c.extensionSettings[SERVER_KEY] = { token: cfg.token || '', disabled: cfg.disabled, floatMode: cfg.floatMode || 'float', updatedAt: cfg.updatedAt || Date.now() };
       serverReady = true;
       if (c.saveSettingsDebounced) c.saveSettingsDebounced();
       return true;
@@ -185,6 +185,7 @@
       serverReady = true;
       const srv = c.extensionSettings[SERVER_KEY];
       if (srv && srv.token) {
+        if (srv.floatMode && cfg.floatMode !== srv.floatMode) { cfg.floatMode = srv.floatMode; applyFloatMode(); }
         if (cfg.token !== srv.token) {
           cfg.token = srv.token;
           cfg.updatedAt = srv.updatedAt || cfg.updatedAt;
@@ -201,6 +202,17 @@
     try { store.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
     syncCfgToServer();
   };
+  // 图标模式（sir 令）：悬浮窗 / 仅QR 两种可选。仅QR 藏全部悬浮入口，QR 按钮照常。
+  const FLOAT_SEL = '#neko-edge-toggle,.neko-unified-entry,#neko-lag-mini,#neko-music-dock,#pvp_countdown_badge,#pvp_balance_bar,#neko-del-guard-banner,#neko-cloud-log-chip,#ntr-float-btn,#fd-floating-root';
+  function applyFloatMode() {
+    try {
+      const qrOnly = cfg.floatMode === 'qr';
+      if (doc.body) doc.body.classList.toggle('neko-qr-only', qrOnly);
+      let st = doc.getElementById('neko-qr-only-style');
+      if (!st) { st = doc.createElement('style'); st.id = 'neko-qr-only-style'; (doc.head || doc.documentElement).appendChild(st); }
+      st.textContent = 'body.neko-qr-only ' + FLOAT_SEL.split(',').join(',body.neko-qr-only ') + '{display:none!important}';
+    } catch (e) {}
+  }
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 横排+字体守卫：样式由 JS 注入（自更新只拉 index.js 也生效，不靠 style.css）。
   // v1.8.5 sir 定：糖果色不用汇文，面板字体继承酒馆宿主 font-family（inherit），
@@ -316,7 +328,57 @@
     '#neko-personality-label-style', '.neko-personality-label', '.neko-personality-label-row',
     '#neko-unified-edge-style', '#pvp_balance_bar', '#pvp_countdown', '#pvp_countdown_badge',
     '#neko-ext-groups-style', '.neko-ext-groups-wrap', '#neko-cloud-log-panel', '#neko-script-pager-bar', '.neko-script-pager-bar', '#neko-table-rescue-panel',
+    '#neko-edge-toggle', '#neko-lag-mini', '#neko-lag-culprit-panel', '#neko-cloud-log-chip', '#neko-cloud-log-overlay',
+    '#neko-word-guard-style', '#fd-floating-root', '#neko-personality-label-style', '.neko-personality-label-row',
+    '#ntr-float-btn', '#neko-table-rescue', '#neko-music-v3-style', '.th-pager-bar',
   ];
+  // 逐脚本悬浮 DOM 名单：关开关 dispose 后按名单摘净，不误伤别的脚本
+  const SCRIPT_DOM = {
+    'huiguorou': ['.hgr-root'],
+    'greeting-music': ['#neko-music-dock', '#neko-music-memory-player', '#neko-music-v3-style', '.neko-music-bar-v3'],
+    'personality': ['.neko-personality-label', '.neko-personality-label-row', '#neko-personality-label-style'],
+    'fate-panel': ['#fd-floating-root', '#fd-tab-rescue-style', '#fd-panel-adapt-style'],
+    'retry': ['#pvp_balance_bar', '#pvp_countdown_badge', '#pvp_countdown'],
+    'unified-edge': ['#neko-edge-toggle', '#neko-unified-edge-style'],
+    'delete-guard': ['#neko-del-guard-banner', '#neko-del-guard-confirm'],
+    'table-rescue': ['#neko-table-rescue', '#neko-table-rescue-panel', '#ntr-float-btn'],
+    'script-pager': ['.th-pager-bar', '#th-pager-style'],
+    'cloud-log': ['#neko-cloud-log-panel', '#neko-cloud-log-chip', '#neko-cloud-log-overlay'],
+    'extension-groups': ['.neko-ext-groups-wrap', '#neko-ext-groups-style'],
+    'lag-culprit': ['#neko-lag-mini', '#neko-lag-culprit-panel'],
+    'word-guard': ['#neko-word-guard-style'],
+  };
+  function disposeScript(slug) {
+    try { const sc = (host.__nekoScriptScopes || {})[slug]; if (sc) sc.dispose(); } catch (e) {}
+    (SCRIPT_DOM[slug] || []).forEach(sel => { try { doc.querySelectorAll(sel).forEach(el => { const d = el.closest && el.closest('dialog'); (d || el).remove(); }); } catch (e) {} });
+    if (slug === 'unified-edge') { try { doc.body.classList.remove('neko-edge-off', 'neko-edge-secondary'); doc.querySelectorAll('.neko-unified-entry').forEach(el => el.classList.remove('neko-unified-entry', 'neko-dock-left')); } catch (e) {} }
+    const meta = (currentPack?.manifest?.fullScripts || []).find(x => x.slug === slug);
+    if (meta && (meta.buttons || []).length) {
+      for (let i = collectedButtons.length - 1; i >= 0; i--) if (meta.buttons.includes(collectedButtons[i].name)) collectedButtons.splice(i, 1);
+      meta.buttons.forEach(n => delete buttonHandlers[n]);
+      try { registerButtons(); } catch (e) {}
+    }
+  }
+  host.__nekoLoaderDisposeScript = disposeScript;
+  function setScriptEnabled(slug, on) {
+    // 开关真绑定：先写全局 enabled（与酒馆助手开关同一份），关=立即 dispose+摘DOM，开=拉取重跑 mount
+    try {
+      const th = host.TavernHelper || host;
+      if (typeof th.updateScriptTreesWith === 'function') {
+        const meta = (currentPack?.manifest?.fullScripts || []).find(x => x.slug === slug);
+        th.updateScriptTreesWith(list => {
+          const mapList = arr => (arr || []).map(x => {
+            let y = x;
+            if (meta && entryMatchesScript(x, meta, currentPack)) y = { ...x, enabled: !!on };
+            if (Array.isArray(y.scripts)) y = { ...y, scripts: mapList(y.scripts) };
+            return y;
+          });
+          return mapList(list);
+        }, { type: 'global' });
+      }
+    } catch (e) { console.warn('[loader] set enabled fail', e); }
+    if (!on) disposeScript(slug);
+  }
   function teardown() {
     // 先卸子脚本 scope（观察器/监听/定时器/eventSource 对称清理），再清拦截登记的残余
     try { Object.entries(host.__nekoScriptScopes || {}).forEach(([name, s]) => { if (name !== 'neko-loader') { try { s.dispose(); } catch (e) {} } }); } catch (e) {}
@@ -683,6 +745,32 @@
     } catch (e) { return 0; }
   }
 
+  host.__nekoLoaderSetScriptEnabled = setScriptEnabled;
+  host.__nekoLoaderApplyFloatMode = applyFloatMode;
+  whenAppReady(applyFloatMode);
+  // 酒馆助手全局开关真绑定：勾选变化事件驱动复核，关掉的立即 dispose+摘悬浮DOM（不用刷新），
+  // 重开的拉取重跑 mount。零轮询，只认 #tavern_helper 内 checkbox 的 change。
+  let toggleCheckTimer = null;
+  doc.addEventListener('change', e => {
+    if (!isCurrent()) return;
+    const t = e.target;
+    if (!t || t.type !== 'checkbox' || !t.closest || !t.closest('#tavern_helper')) return;
+    clearTimeout(toggleCheckTimer);
+    toggleCheckTimer = setTimeout(async () => {
+      if (!isCurrent() || !currentPack) return;
+      const all = currentPack.manifest.fullScripts || currentPack.manifest.scripts || [];
+      const states = globalEntryStates(all);
+      if (!states) return;
+      let needMount = false;
+      for (const x of all) {
+        const st = states.get(x.slug);
+        const running = !!(host.__nekoScriptScopes || {})[x.slug];
+        if (st && st.present && !st.enabled && running) { disposeScript(x.slug); toast(x.name + ' 已关闭，悬浮窗已摘', 'success'); }
+        else if (st && st.enabled && !running) needMount = true;
+      }
+      if (needMount) { try { const pack = await fetchAll(); runPack(pack); } catch (err) { console.warn('[loader] toggle mount fail', err); } }
+    }, 400);
+  }, true);
   let currentPack = null;
   let loadSource = '';
   let hasRun = false;
@@ -711,7 +799,8 @@
     setTimeout(() => { if (gen === runGen) { intercepting = false; registerButtons(); } }, 1500);
     registerButtons(); removeQrButton();
     syncGlobalEntries(pack); suppressOldEntries(pack); [4000,10000].forEach(ms=>setTimeout(() => { syncGlobalEntries(pack); suppressOldEntries(pack); }, ms)); // API 晚就绪延迟补夺舍+同名去重（已同步则不写）
-    host.__nekoLoader = { version: LOADER_VER, source: loadSource, manifest: pack.manifest, results };
+    applyFloatMode();
+    host.__nekoLoader = { version: LOADER_VER, source: loadSource, manifest: pack.manifest, results, disposeScript, setScriptEnabled, applyFloatMode };
     return results;
   }
 
@@ -863,6 +952,7 @@
       return '<div class="list-item"><span class="list-name">' + esc(x.name) + '</span>'
         + '<span class="list-right">' + (state ? '<span class="nl-state">' + state + '</span>' : '')
         + '<span class="badge">' + esc(x.version || '—') + '</span>'
+        + (st?.present ? '<button class="btn" data-toggle-slug="' + esc(x.slug) + '" data-on="' + (unused ? '1' : '0') + '">' + (unused ? '开启' : '关闭') + '</button>' : '')
         + (unused && !st?.present ? '<button class="btn" data-restore-slug="' + esc(x.slug) + '">加回</button>' : '') + '</span></div>';
     };
     const card = (title, body, collapsed) => '<div class="card' + (collapsed ? ' collapsed' : '') + '"><button class="card-header" type="button"><span class="card-title">' + title + '</span><span class="arrow">▼</span></button><div class="card-content">' + body + '</div></div>';
@@ -888,6 +978,7 @@
           + '<button id="neko-loader-self-update" class="btn">检查加载器新版</button>'
           + '<button id="neko-loader-plugins" class="btn">手动拉新插件</button></div>'
           + '<div id="neko-loader-plugin-list"></div>')
+      + card('图标模式', '<div class="btn-row"><button class="btn' + (cfg.floatMode !== 'qr' ? ' primary' : '') + '" data-float-mode="float">悬浮窗</button><button class="btn' + (cfg.floatMode === 'qr' ? ' primary' : '') + '" data-float-mode="qr">仅QR</button></div><div class="hint">仅QR：藏全部悬浮图标/条，只留 QR 按钮。脚本开关在「在用脚本/未启用」里，关=立即停并摘悬浮窗，开=立即挂载。</div>')
       + '</section><section class="page" id="page-token">'
       + card('Token 填写处',
           '<input id="neko-loader-token" class="input" type="password" placeholder="github_pat_..." value="' + (cfg.token ? '••••••••' : '') + '">'
@@ -948,6 +1039,15 @@
       if (cfg.token) doUpdate();
     };
     wrap.querySelector('#neko-loader-update').onclick = doUpdate;
+    wrap.querySelectorAll('button[data-float-mode]').forEach(btn => btn.onclick = () => { cfg.floatMode = btn.dataset.floatMode; saveCfg(); applyFloatMode(); toast(cfg.floatMode === 'qr' ? '仅QR模式：悬浮图标已藏' : '悬浮窗模式', 'success'); openPanel(); });
+    wrap.querySelectorAll('button[data-toggle-slug]').forEach(btn => btn.onclick = async () => {
+      const on = btn.dataset.on === '1';
+      btn.disabled = true; btn.textContent = on ? '开启中…' : '关闭中…';
+      setScriptEnabled(btn.dataset.toggleSlug, on);
+      if (on) { try { const pack = await fetchAll(); runPack(pack); } catch (e) { status.textContent = '开启拉取失败：' + e.message; } }
+      toast(on ? '已开启并挂载' : '已关闭，悬浮窗已摘', 'success');
+      setTimeout(() => { if (doc.body.contains(wrap)) openPanel(); }, 400);
+    });
     wrap.querySelectorAll('button[data-restore-slug]').forEach(btn => btn.onclick = () => { unmarkSeen(btn.dataset.restoreSlug); status.textContent = '加回中…'; doUpdate(); });
     const restoreBtn = wrap.querySelector('#neko-loader-restore-old');
     if (restoreBtn) restoreBtn.onclick = () => { const n = restoreOldEntries(); status.textContent = n ? ('已恢复 ' + n + ' 个旧条目，刷新后按旧条目运行') : '没有可恢复的旧条目'; };
