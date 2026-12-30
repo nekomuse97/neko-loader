@@ -12,12 +12,12 @@
 // v1.7.1：没见过的新脚本首次进全局开启+按钮显；见过后删掉的记墓碑不加塞，关掉的不复活，手动更新写回保 enabled/button 并补齐清单按钮。
 // v1.7.0：立即更新只拉全局脚本里开启在用的；全局删掉/关掉的不拉、不跑、不加塞回来，写回只换已有条目。
 // v1.6.9：面板脚本区只列版本无勾选（开关归全局），立即更新上移、列表下降。
-// v1.6.8：加载器自更新进面板顶部——开面板查版、NEW 按钮三源拉最高版原地变身不刷新，落盘尝试+缓存 bootstrap+全局壳跨刷新接管，云酒馆不支持单个更新也不用大刷。
+// v1.6.8：加载器自更新进面板顶部——开面板查版、NEW 按钮三源拉最高版原地变身不刷新，落盘尝试+缓存 bootstrap 跨刷新接管，云酒馆不支持单个更新也不用大刷。
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = 'v1.9.4';
-  const LOADER_SEMVER = '1.9.4';
+  const LOADER_VER = 'v1.9.5';
+  const LOADER_SEMVER = '1.9.5';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -726,13 +726,12 @@
   host.__nekoLoaderSetScriptEnabled = setScriptEnabled;
   host.__nekoLoaderApplyFloatMode = applyFloatMode;
   whenAppReady(applyFloatMode);
-  // 酒馆助手全局开关真绑定：勾选变化事件驱动复核，关掉的立即 dispose+摘悬浮DOM（不用刷新），
-  // 重开的拉取重跑 mount。零轮询，只认 #tavern_helper 内 checkbox 的 change。
+  // 酒馆助手全局开关真绑定：开关变化事件驱动复核，关掉的立即 dispose+摘悬浮DOM（不用刷新），
+  // 重开的拉取重跑 mount。零轮询。实测 TH 4.13.1 脚本开关是图标 div（.enabled/.disabled），不是 checkbox，
+  // 只听 change 永不触发；故认 #tavern_helper 脚本行内开关 div 的 click，checkbox change 作兼容保留。
   let toggleCheckTimer = null;
-  loaderScope.on(doc, 'change', e => {
+  const scheduleToggleCheck = () => {
     if (!isCurrent()) return;
-    const t = e.target;
-    if (!t || t.type !== 'checkbox') return;
     clearTimeout(toggleCheckTimer);
     toggleCheckTimer = loaderScope.timeout(async () => {
       if (!isCurrent() || !currentPack) return;
@@ -748,6 +747,16 @@
       }
       if (needMount) { try { const pack = await fetchAll(); runPack(pack); syncGlobalEntries(pack); suppressOldEntries(pack); } catch (err) { console.warn('[loader] toggle mount fail', err); } }
     }, 400);
+  };
+  loaderScope.on(doc, 'click', e => {
+    const row = e.target?.closest?.('#tavern_helper [data-script-id]');
+    if (!row || !e.target.closest('.enabled,.disabled')) return;
+    scheduleToggleCheck();
+  }, true);
+  loaderScope.on(doc, 'change', e => {
+    const t = e.target;
+    if (!t || t.type !== 'checkbox' || !t.closest?.('#tavern_helper')) return;
+    scheduleToggleCheck();
   }, true);
   let currentPack = null;
   let loadSource = '';
@@ -784,7 +793,7 @@
 
   // ---- 加载器自更新（v1.6.8）：面板里拉仓库新版原地变身，云酒馆不支持单个更新也不用大刷 ----
   // 三源并行取最高版（jsdelivr 旧缓存竞速不赢），落盘尝试 /api/extensions/update 单个拉取，
-  // 落盘不成靠本地缓存 bootstrap + 全局脚本壳跨刷新接管旧版。
+  // 落盘不成靠本地缓存 bootstrap 跨刷新接管旧版（兼容壳已删）。
   const SELF_REPO = 'nekomuse97/neko-loader';
   function loaderSources(path) {
     const mock = store.getItem('neko_loader_self_mock_base');
@@ -1000,7 +1009,7 @@
     };
     showSelfCheck().catch(() => {});
     // v1.9.2 面板打开查一次（只提示不自动生效）：用户主动打开才查，60 秒节流防重渲染连查；
-    // 脚本清单只比版本，有新版提示点「立即更新」；加载器自保（缓存+壳）也收进这里，不再启动自动跑。
+    // 脚本清单只比版本，有新版提示点「立即更新」；加载器自保（只缓存 bootstrap）也收进这里，不再启动自动跑。
     if (expand !== false) {
       const nowMs = Date.now();
       if (cfg.token && nowMs - (openPanel._lastScriptCheckAt || 0) > 60000) {
