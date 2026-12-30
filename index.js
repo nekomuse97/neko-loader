@@ -17,7 +17,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.8.7';
+  const LOADER_SEMVER = '1.8.8';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -44,6 +44,56 @@
   const RESULT_KEY = 'neko_loader_last_result_v1';
   const host = window;
   const doc = host.document;
+  // 生命周期壳底座（第一批，哈吉米审定）：子脚本观察器/监听/定时器全经 createScriptScope 登记，
+  // 同名新实例创建自动 dispose 旧实例，源头杜绝引用拿错销毁失效与热更新叠代。
+  // 脚本自带同实现兜底（酒馆助手直装无加载器时）；此处先定义，子脚本 eval 时直接用底座版。
+  /* 生命周期壳 createScriptScope（第一批，哈吉米审定）：观察器/监听/定时器全经它登记，
+     同名新实例创建时自动 dispose 旧实例，杜绝引用拿错销毁失效与热更新叠代。
+     加载器底座提供同一实现；无加载器（酒馆助手直装）时脚本自带兜底。 */
+  if (!host.__nekoCreateScriptScope) {
+    host.__nekoScriptScopes = host.__nekoScriptScopes || {};
+    host.__nekoCreateScriptScope = function (name) {
+      const prev = host.__nekoScriptScopes[name];
+      if (prev) { try { prev.dispose(); } catch (e) {} }
+      const observers = new Set(), listeners = [], intervals = new Set(), timeouts = new Set(), cleanups = [];
+      let disposed = false;
+      const scope = {
+        name,
+        watch(target, options, cb) {
+          const ob = new host.MutationObserver(cb);
+          ob.observe(target, options);
+          observers.add(ob);
+          return ob;
+        },
+        on(target, type, fn, opts) {
+          target.addEventListener(type, fn, opts);
+          listeners.push([target, type, fn, opts]);
+          return fn;
+        },
+        interval(fn, ms) { const id = host.setInterval(fn, ms); intervals.add(id); return id; },
+        timeout(fn, ms) {
+          const id = host.setTimeout(() => { timeouts.delete(id); fn(); }, ms);
+          timeouts.add(id); return id;
+        },
+        clearInterval(id) { intervals.delete(id); host.clearInterval(id); },
+        clearTimeout(id) { timeouts.delete(id); host.clearTimeout(id); },
+        add(fn) { cleanups.push(fn); return fn; },
+        counts() { return { observers: observers.size, listeners: listeners.length, intervals: intervals.size, timeouts: timeouts.size, disposed }; },
+        dispose() {
+          if (disposed) return; disposed = true;
+          observers.forEach(o => { try { o.disconnect(); } catch (e) {} }); observers.clear();
+          listeners.splice(0).forEach(([t, type, fn, opts]) => { try { t.removeEventListener(type, fn, opts); } catch (e) {} });
+          intervals.forEach(id => host.clearInterval(id)); intervals.clear();
+          timeouts.forEach(id => host.clearTimeout(id)); timeouts.clear();
+          cleanups.splice(0).reverse().forEach(fn => { try { fn(); } catch (e) {} });
+          if (host.__nekoScriptScopes[name] === scope) delete host.__nekoScriptScopes[name];
+        },
+      };
+      host.__nekoScriptScopes[name] = scope;
+      return scope;
+    };
+  }
+  const loaderScope = host.__nekoCreateScriptScope('neko-loader');
   // 原生定时器留一份：子脚本资源追踪会清 tracked timeout，加载器自己的 toast 超时不能被误清成永久方块。
   if (!host.__nekoNativeSetTimeout) { host.__nekoNativeSetTimeout = host.setTimeout.bind(host); host.__nekoNativeClearTimeout = host.clearTimeout.bind(host); }
   const nativeSetTimeout = host.__nekoNativeSetTimeout;
@@ -236,6 +286,8 @@
     '#neko-ext-groups-style', '.neko-ext-groups-wrap', '#neko-cloud-log-panel', '#neko-script-pager-bar', '.neko-script-pager-bar', '#neko-table-rescue-panel',
   ];
   function teardown() {
+    // 先卸子脚本 scope（观察器/监听/定时器/eventSource 对称清理），再清拦截登记的残余
+    try { Object.entries(host.__nekoScriptScopes || {}).forEach(([name, s]) => { if (name !== 'neko-loader') { try { s.dispose(); } catch (e) {} } }); } catch (e) {}
     tracked.intervals.forEach(([w, id]) => { try { w.clearInterval(id); } catch (e) {} });
     tracked.timeouts.forEach(([w, id]) => { try { w.clearTimeout(id); } catch (e) {} });
     tracked.observers.forEach(o => { try { o.disconnect(); } catch (e) {} });
@@ -1045,10 +1097,10 @@
       scheduleAutoCheck('首装无缓存', 3000);
     }
     // 切回前台且距上次查新超 30 分钟才再查；断网恢复补查一次。非常驻轮询。
-    doc.addEventListener('visibilitychange', () => {
+    loaderScope.on(doc, 'visibilitychange', () => {
       if (!doc.hidden && Date.now() - lastAutoCheckAt > 30 * 60 * 1000) scheduleAutoCheck('切回前台', 2000);
     });
-    host.addEventListener('online', () => scheduleAutoCheck('网络恢复', 2000));
+    loaderScope.on(host, 'online', () => scheduleAutoCheck('网络恢复', 2000));
   })();
   host.__nekoLoaderAutoCheck = autoCheck;
   host.__nekoLoaderOpenPanel = () => { if (isCurrent()) openPanel(); };
