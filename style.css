@@ -2,7 +2,7 @@
 /* Hy 全站视觉令牌 Ver1229_3：所有脚本窗口/条/面板共用一套间距、字号三档、边界、糖果 7 色。
    跟随酒馆主题，不写死深底；汇文明朝体只套脚本窗口与条，不强制正文。 */
 :root {
-  --hy-font: "汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;
+  --hy-font: var(--mainFontFamily,inherit);
   --hy-fs-title: calc(var(--mainFontSize, 15px) * 1.13); /* 第1档：模块标题 */
   --hy-fs-body:  var(--mainFontSize, 15px);              /* 第2档：正常文字 */
   --hy-fs-note:  calc(var(--mainFontSize, 15px) * 0.82); /* 第3档：小字说明 */
@@ -94,7 +94,7 @@
    口径：只做功能性区分，文本基本不改；文件夹标签连体（暴力填底色，不做水滴伪元素）、
    模块套模块、可拉伸、折叠收纳、横竖同语法；基础日间配色。美化（发光/渐变/最终配色）后续。 */
 :root {
-  --hy4-font: "汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;
+  --hy4-font: var(--mainFontFamily,inherit);
   --hy4-fs-title: calc(var(--mainFontSize, 15px) * 1.13);
   --hy4-fs-body: var(--mainFontSize, 15px);
   --hy4-fs-note: calc(var(--mainFontSize, 15px) * 0.82);
@@ -216,7 +216,7 @@
 /* Hy 全站视觉令牌 Ver1229_3：所有脚本窗口/条/面板共用一套间距、字号三档、边界、糖果 7 色。
    跟随酒馆主题，不写死深底；汇文明朝体只套脚本窗口与条，不强制正文。 */
 :root {
-  --hy-font: "汇文明朝体","HuiWenMingChao","HuiWen MingChao","Huiwen Mingchao","汇文 明朝体",serif;
+  --hy-font: var(--mainFontFamily,inherit);
   --hy-fs-title: calc(var(--mainFontSize, 15px) * 1.13); /* 第1档：模块标题 */
   --hy-fs-body:  var(--mainFontSize, 15px);              /* 第2档：正常文字 */
   --hy-fs-note:  calc(var(--mainFontSize, 15px) * 0.82); /* 第3档：小字说明 */
