@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "nekomuse97",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "homePage": "https://github.com/nekomuse97/neko-loader",
-  "description": "neko 脚本/插件加载器：糖果色文件夹面板（纯色嵌套/水滴凹圆角标签连体/卡片折叠，字体继承酒馆宿主不强制汇文）、未启用列表单点加回、面板内自更新原地变身不刷新、只更新全局开启在用的、首开跑缓存、默认休眠（面板打开查一次只提示，手动立即更新才拉取生效并最小写全局）、token 服务器同步跨设备。"
+  "description": "neko 脚本/插件加载器：糖果色文件夹面板、未启用单点加回、原地更新不刷新、只更新开启在用、默认休眠手动拉取、关脚本 dispose 摘 DOM 样式归 0、token 服务器同步。"
 }
