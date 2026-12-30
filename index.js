@@ -1,23 +1,23 @@
 // neko 加载器插件 v1（扩展插件形态）：后续脚本/插件都走这里，热更新平移到插件。
 // 装一次：扩展页填 https://github.com/nekomuse97/neko-loader 安装；面板贴只读 token。
 // 导入一次：面板贴只读 token 存酒馆服务器（extensionSettings 随 settings.json），电脑贴一次手机自动读；启动拉私有仓库最新脚本运行，失败回退本地缓存。
-// v2：立即更新/勾选启用都免刷新立即生效——清旧子脚本的定时器/观察器/监听/注入节点后重跑新版。
+// v2：立即更新/勾选启用都免刷新立即生效——dispose 旧子脚本 scope/注入节点后重跑新版。
 // v3：启动立即注册 QR「热更新」不等拉取；宿主函数每次现取、缺失有上限重试，脚本关再开按钮不丢。
 // v4：token 改存酒馆服务器侧跨设备同步，localStorage 旧 token 自动迁移上服务器。
 // v5：不自动查清单（无定时/切前台/开面板检查）；面板手动点「拉新插件」才拉清单，列未装插件一键安装。烤bug：拉取超时、清单校验、字段转义、防连点、mock 只认本机、重跑拦截代次。
+// v1.9.2：契约收口——默认休眠：无后台自动查新（启动/切前台/联网恢复触发全删），面板打开查一次只提示、手动「立即更新」才拉取生效；全局列表单向最小写（只在手动更新时写一次、变更才写，认哈希改名/删掉不加塞、未启用单点加回、开关真绑定不变）；资源只认 createScriptScope 一套登记（全局定时器/观察器/监听包装追踪下线，无 scope 旧脚本不再兜底）；就绪判定只认 APP_READY 事件+单次超时兜底，无轮询。
 // v1.8.6：视觉控件小修——点按区统一36起（标签/按钮/输入/折叠头）、按压与键盘焦点与禁用态有反馈、窄屏390长按钮名换行不溢出、标签窄屏收左右内距（凹角连体不动）；配色与逻辑不动。
 // v1.8.5：字体继承修正（sir 定）——糖果色不用汇文，面板/提示/设置字体 inherit 酒馆宿主（--mainFontFamily 兜底），不再加载汇文字体子集；字号三档标题15/正文13/小字11、行高1.5、间距4倍数、按钮高32起。
 // v1.7.2：面板视觉改版（sir 批注图）——标题居中，粉区版本/仓库/最近更新，黄区 token 填写+说明，黄区在用脚本列表，绿区未启用脚本列表，糖果色分区。
-// v1.7.1：没见过的新脚本首次自动进全局开启+按钮显（word-guard 热更新后 QR 难找根因：v1.7 只拉已开启，新脚本永不入全局）；见过后删掉的记墓碑不加塞，关掉的不复活，夺舍保 enabled/button 并补齐清单按钮。
-// v1.7.0：立即更新只拉全局脚本里开启在用的；全局删掉/关掉的不拉、不跑、不加塞回来，夺舍只换已有条目。
+// v1.7.1：没见过的新脚本首次进全局开启+按钮显；见过后删掉的记墓碑不加塞，关掉的不复活，手动更新写回保 enabled/button 并补齐清单按钮。
+// v1.7.0：立即更新只拉全局脚本里开启在用的；全局删掉/关掉的不拉、不跑、不加塞回来，写回只换已有条目。
 // v1.6.9：面板脚本区只列版本无勾选（开关归全局），立即更新上移、列表下降。
 // v1.6.8：加载器自更新进面板顶部——开面板查版、NEW 按钮三源拉最高版原地变身不刷新，落盘尝试+缓存 bootstrap+全局壳跨刷新接管，云酒馆不支持单个更新也不用大刷。
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
-// v1.3：首开仍零拉取只跑缓存；宿主稳定后空闲后台自动查新（单请求 manifest 比版本、只拉变了的脚本、超时5秒、失败保缓存静默），面板不开也更新、免刷新生效；同名旧安装条目自动禁用防回退双跑（备份可恢复）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.9.1';
+  const LOADER_VER = 'Ver1230_1';
+  const LOADER_SEMVER = '1.9.2';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -126,7 +126,7 @@
     };
   }
   const loaderScope = host.__nekoCreateScriptScope('neko-loader');
-  // 原生定时器留一份：子脚本资源追踪会清 tracked timeout，加载器自己的 toast 超时不能被误清成永久方块。
+  // 原生定时器留一份：加载器自己的 toast 超时不经子脚本 scope，防被误清成永久方块。
   if (!host.__nekoNativeSetTimeout) { host.__nekoNativeSetTimeout = host.setTimeout.bind(host); host.__nekoNativeClearTimeout = host.clearTimeout.bind(host); }
   const nativeSetTimeout = host.__nekoNativeSetTimeout;
   const nativeClearTimeout = host.__nekoNativeClearTimeout;
@@ -140,8 +140,8 @@
   const SERVER_KEY = 'neko_loader_v4';
   const stCtx = () => { try { return host.SillyTavern.getContext(); } catch (e) { return null; } };
   let serverReady = false;
-  // v1.5 守门员修复：酒馆加载中抢首屏。APP_READY 前不注册按钮、不挂设置抽屉、不拉字体/查新；就绪后才一次性挂上。APP_READY 已先行
-  // 触发时靠预加载层消失+设置区已填充判定，20 秒兜底防永远不显示。
+  // v1.5 守门员修复：酒馆加载中抢首屏。APP_READY 前不注册按钮、不挂设置抽屉；就绪后才一次性挂上。APP_READY 已先行
+  // 触发时靠预加载层消失+设置区已填充判定，单次 15 秒超时兜底防永远不显示（无轮询）。
   let appReady = false;
   const readyCallbacks = [];
   function whenAppReady(cb) { if (appReady) { try { cb(); } catch (e) {} } else readyCallbacks.push(cb); }
@@ -150,24 +150,26 @@
     readyCallbacks.splice(0).forEach(cb => { try { cb(); } catch (e) {} });
     registerButtons(); removeQrButton();
   }
-  (function watchAppReady() {
-    let tries = 0;
-    const iv = setInterval(() => {
-      tries++;
+  // 就绪判定（v1.9.2）：只认 APP_READY 事件 + 单次 15s 超时兜底，无轮询。
+  // 启动瞬间先查一次（APP_READY 已先行触发时靠预加载层消失/设置区已填充判定），
+  // 能挂事件就挂事件；到期再查一次，仍未就绪也放行防面板永远不显示。
+  (function watchReadyOnce() {
+    const checkOnce = () => {
       try {
         const c = stCtx();
-        if (c && c.eventSource && c.eventTypes && !watchAppReady._hooked) {
-          watchAppReady._hooked = true;
-          c.eventSource.once(c.eventTypes.APP_READY, markAppReady);
-        }
         const pre = doc.getElementById('preloader');
         const preGone = !pre || getComputedStyle(pre).display === 'none' || getComputedStyle(pre).visibility === 'hidden';
         const settingsBox = doc.querySelector('#extensions_settings2, #extensions_settings');
         const chatReady = !!doc.querySelector('#chat .mes');
-        if (c && c.extensionSettings && ((preGone && settingsBox && settingsBox.children.length > 0) || chatReady)) { clearInterval(iv); markAppReady(); return; }
-      } catch (e) {}
-      if (tries >= 80) { clearInterval(iv); markAppReady(); } // 20s 兜底
-    }, 250);
+        return !!(c && c.extensionSettings && ((preGone && settingsBox && settingsBox.children.length > 0) || chatReady));
+      } catch (e) { return false; }
+    };
+    try {
+      const c = stCtx();
+      if (c && c.eventSource && c.eventTypes) c.eventSource.once(c.eventTypes.APP_READY, markAppReady);
+    } catch (e) {}
+    if (checkOnce()) { markAppReady(); return; }
+    setTimeout(() => { checkOnce(); markAppReady(); }, 15000);
   })();
   function syncCfgToServer() {
     try {
@@ -267,7 +269,7 @@
       el.addEventListener('click', close);
       el.addEventListener('touchend', (e) => { e.preventDefault(); close(); }, { passive: false }); // 防关掉后合成 click 穿透点到方块底下的按钮
       // 超时自动关：成功 6 秒、失败 15 秒（结果另有面板常驻，不靠方块留档）。
-      // 用原生定时器，子脚本重跑清 tracked timeout 时不会把这个超时误清成永久方块。
+      // 用原生定时器，子脚本重跑 dispose scope 时不会把这个超时误清成永久方块。
       timer = nativeSetTimeout(close, fail ? 15000 : 6000);
       queue.appendChild(el);
     } catch (e) { console.log('[loader]', msg); }
@@ -288,39 +290,11 @@
     } catch (e) { return '上次拉取：暂无记录'; }
   }
 
-  // ---- 资源追踪：子脚本运行期间登记定时器/观察器/监听，重跑前统一清掉 ----
-  const tracked = { intervals: new Set(), timeouts: new Set(), observers: new Set(), listeners: [] };
-  let intercepting = false;
-  function wrapTimers(win) {
-    const si = win.setInterval.bind(win), st = win.setTimeout.bind(win);
-    const ci = win.clearInterval.bind(win), ct = win.clearTimeout.bind(win);
-    win.setInterval = (...a) => { const id = si(...a); if (intercepting) tracked.intervals.add([win, id]); return id; };
-    win.setTimeout = (...a) => { const id = st(...a); if (intercepting) tracked.timeouts.add([win, id]); return id; };
-    win.clearInterval = (id) => { tracked.intervals.forEach(x => { if (x[1] === id) tracked.intervals.delete(x); }); return ci(id); };
-    win.clearTimeout = (id) => { tracked.timeouts.forEach(x => { if (x[1] === id) tracked.timeouts.delete(x); }); return ct(id); };
-  }
-  function wrapObserver(win) {
-    const Orig = win.MutationObserver;
-    if (!Orig || Orig.__nekoWrapped) return;
-    class Wrapped extends Orig {
-      constructor(cb) { super(cb); if (intercepting) tracked.observers.add(this); }
-    }
-    Wrapped.__nekoWrapped = true;
-    win.MutationObserver = Wrapped;
-  }
-  function wrapListeners(target) {
-    if (!target || target.__nekoWrapped) return;
-    const add = target.addEventListener.bind(target), remove = target.removeEventListener.bind(target);
-    target.addEventListener = (type, fn, opts) => { if (intercepting && fn) tracked.listeners.push([target, type, fn, opts]); return add(type, fn, opts); };
-    target.removeEventListener = (type, fn, opts) => {
-      for (let i = tracked.listeners.length - 1; i >= 0; i--) { const l = tracked.listeners[i]; if (l[0] === target && l[1] === type && l[2] === fn) tracked.listeners.splice(i, 1); }
-      return remove(type, fn, opts);
-    };
-    try { target.__nekoWrapped = true; } catch (e) {}
-  }
-  [window, host].forEach(w => { try { wrapTimers(w); wrapObserver(w); wrapListeners(w); } catch (e) {} });
-  try { wrapListeners(doc); } catch (e) {}
-
+  // ---- 资源登记单主权（v1.9.2）：只认 createScriptScope 一套登记 ----
+  // 全局定时器/观察器/监听包装追踪已下线：13 脚本已全迁 scope，同名新实例创建自动 dispose 旧实例；
+  // 无 scope 的旧脚本不再兜底追踪（契约要求），其残留靠 teardown 的注入节点名单摘除。
+  // collectingButtons 只管子脚本 eval 窗口内的按钮合并收集，与资源登记无关。
+  let collectingButtons = false;
   // 子脚本注入节点的已知清理名单（禁用/重跑时移除，防旧版残留）
   const CLEAN_SELECTORS = [
     '#fd-panel-adapt-style', '#fd-tab-rescue-style', '#neko-del-guard-banner', '#neko-del-guard-confirm',
@@ -380,13 +354,9 @@
     if (!on) disposeScript(slug);
   }
   function teardown() {
-    // 先卸子脚本 scope（观察器/监听/定时器/eventSource 对称清理），再清拦截登记的残余
-    try { Object.entries(host.__nekoScriptScopes || {}).forEach(([name, s]) => { if (name !== 'neko-loader') { try { s.dispose(); } catch (e) {} } }); } catch (e) {}
-    tracked.intervals.forEach(([w, id]) => { try { w.clearInterval(id); } catch (e) {} });
-    tracked.timeouts.forEach(([w, id]) => { try { w.clearTimeout(id); } catch (e) {} });
-    tracked.observers.forEach(o => { try { o.disconnect(); } catch (e) {} });
-    tracked.listeners.forEach(([t, type, fn, opts]) => { try { t.removeEventListener(type, fn, opts); } catch (e) {} });
-    tracked.intervals.clear(); tracked.timeouts.clear(); tracked.observers.clear(); tracked.listeners.length = 0;
+    // 单主权：只 dispose 子脚本 scope（观察器/监听/定时器/eventSource 对称清理），
+    // 再摘已知注入节点、清按钮表；无第二套登记可清。
+    try { Object.entries(host.__nekoScriptScopes || {}).forEach(([name, sc]) => { if (name !== 'neko-loader') { try { sc.dispose(); } catch (e) {} } }); } catch (e) {}
     CLEAN_SELECTORS.forEach(sel => doc.querySelectorAll(sel).forEach(el => el.remove()));
     collectedButtons.length = 0;
     Object.keys(buttonHandlers).forEach(k => delete buttonHandlers[k]);
@@ -414,7 +384,7 @@
     const origReplace = freshHostFn('replaceScriptButtons', 'replace');
     if (origReplace && !(window.replaceScriptButtons && window.replaceScriptButtons.__nekoLoaderWrapper)) {
       const wrapper = (btns) => {
-        if (!intercepting) return (freshHostFn('replaceScriptButtons', 'replace') || origReplace)(btns);
+        if (!collectingButtons) return (freshHostFn('replaceScriptButtons', 'replace') || origReplace)(btns);
         (btns || []).forEach(b => { if (b && b.name && !collectedButtons.some(x => x.name === b.name)) collectedButtons.push({ name: b.name, visible: b.visible !== false }); });
         registerButtons();
       };
@@ -423,14 +393,14 @@
     }
     const origGetButtonEvent = freshHostFn('getButtonEvent', 'getButtonEvent');
     if (origGetButtonEvent && !(window.getButtonEvent && window.getButtonEvent.__nekoLoaderWrapper)) {
-      const wrapper = (name) => intercepting ? '__neko_btn__' + name : (freshHostFn('getButtonEvent', 'getButtonEvent') || origGetButtonEvent)(name);
+      const wrapper = (name) => collectingButtons ? '__neko_btn__' + name : (freshHostFn('getButtonEvent', 'getButtonEvent') || origGetButtonEvent)(name);
       wrapper.__nekoLoaderWrapper = true;
       try { window.getButtonEvent = wrapper; } catch (e) {}
     }
     const origEventOn = freshHostFn('eventOn', 'eventOn');
     if (origEventOn && !(window.eventOn && window.eventOn.__nekoLoaderWrapper)) {
       const wrapper = (ev, fn) => {
-        if (intercepting && typeof ev === 'string' && ev.startsWith('__neko_btn__')) {
+        if (collectingButtons && typeof ev === 'string' && ev.startsWith('__neko_btn__')) {
           const name = ev.slice('__neko_btn__'.length);
           (buttonHandlers[name] = buttonHandlers[name] || []).push(fn);
           return;
@@ -491,7 +461,7 @@
   let lastFetchInfo = { changed: [], checkedOnly: false };
   // 缓存落盘：代码存本机 localStorage（刷新不丢）；清单元数据存酒馆服务器跨设备，
   // 代码本体约 900KB 不进 settings.json（每次存设置都全量上传会拖慢云酒馆），
-  // 新设备靠空闲后台查新自动拉齐，不用开面板手动点。
+  // 新设备开面板点「立即更新」手动拉齐（默认休眠，不后台自动拉）。
   function saveCache(pack) {
     let localOk = true;
     try { store.setItem(CACHE_KEY, JSON.stringify(pack)); } catch (e) { localOk = false; console.warn('[loader] cache save fail', e); }
@@ -556,7 +526,7 @@
     try { const p = JSON.parse(store.getItem(CACHE_KEY) || 'null'); return p && p.manifest && p.codes ? p : null; } catch (e) { return null; }
   }
 
-  // ---- 旧安装条目压制：加载器在场时同名旧条目自动禁用，防双跑/回退旧版 ----
+  // ---- 同名旧条目去重（v1.9.2 单向最小写）：只在手动更新时调用一次，有重复副本才写，防双跑/回退旧版 ----
   // 酒馆助手 API（源码核实）：getScriptTrees({type:'global'}) / updateScriptTreesWith(updater,{type:'global'})，
   // 条目含 enabled/name/id/content/button。只认精确同名或名字以清单名为前缀，备份到服务器可一键恢复。
   const SUPPRESS_KEY = 'neko_loader_suppressed_v13';
@@ -566,7 +536,7 @@
   }
   const normName = n => String(n || '').toLowerCase().replace(/[\s·・\-—_（）()【】\[\]]/g, '');
   // Ver1229_3 认内容哈希不认名字：先按 slug id / 内容 sha16 / 清单 sha256 认，
-  // 名字只作最后兜底；改名后内容哈希不变，仍原地夺舍不另塞新条目。
+  // 名字只作最后兜底；改名后内容哈希不变，仍认原条目不另塞新条目。
   function entryMatchesScript(x, sc, pack) {
     if (!x || x.type !== 'script') return false;
     if (x.id === 'neko-' + sc.slug) return true;
@@ -580,10 +550,6 @@
     if (sha && x.info && String(x.info).includes(sha)) return true;
     const a = normName(x.name), b = normName(sc.name);
     return !!a && !!b && (a.startsWith(b) || b.startsWith(a));
-  }
-  async function contentDigest(text) {
-    if (!text) return '';
-    return sha16(text);
   }
   function suppressOldEntries(pack) {
     try {
@@ -623,9 +589,10 @@
     } catch (e) { console.warn('[loader] suppress old entries fail', e); return []; }
   }
 
-  // v1.6 脚本回酒馆助手全局列表：新版夺舍旧值——同名条目原地换 content/name（保 id/button/data/enabled），
-  // v1.7.0 缺的不补：全局删掉的就是不要了，绝不加塞回来；已是新版则不写，防写回触发重载循环。
-  // sir在酒馆助手全局列表关掉的脚本真停：热更/夺舍前先读全局 enabled，关了并入 cfg.disabled，不复活不eval
+  // v1.9.2 全局列表单向最小写：只在手动更新（立即更新/加回/保存 token 拉取）时写一次、变更才写；
+  // 启动跑缓存、切前台、联网恢复都不写。已有条目原地换 content/name（保 id/button/data/enabled），
+  // 缺的不补：全局删掉的就是不要了，绝不加塞回来；已是新版则不写，防写回触发重载循环。
+  // sir在酒馆助手全局列表关掉的脚本真停：拉取/运行前先读全局 enabled，关了不复活不eval
   // v1.6.5 合并：启用/关闭只归酒馆助手全局列表，加载器不再有勾选名单。
   // 每次现读全局 enabled：全局关了不eval不复活，全局重开自动恢复；旧 cfg.disabled 作废清掉。
   // 全局条目状态：API 未就绪返回 null（调用方延后，不把未知当删掉）；就绪则逐脚本 present/enabled。
@@ -649,7 +616,7 @@
     try { store.setItem(SEEN_KEY, JSON.stringify(arr)); } catch (e) {}
     try { const c = stCtx(); if (c && c.extensionSettings) { c.extensionSettings[SEEN_KEY] = arr; if (c.saveSettingsDebounced) c.saveSettingsDebounced(); } } catch (e) {}
   }
-  // 新脚本判定：全局没有且从没见过=新装首次入全局；见过又没有=已删墓碑不加塞
+  // 新脚本判定：全局没有且从没见过=新脚本（手动更新时首次入全局）；见过又没有=已删墓碑不加塞；未启用点「加回」先 unmarkSeen 走同一判定
   function isBrandNew(slug, states) { return states && !states.get(slug)?.present && !seenSlugs().has(slug); }
   function globalEntryStates(scripts) {
     try {
@@ -687,7 +654,7 @@
       for (const s of pack.manifest.scripts) {
         const hit = flat.find(x => entryMatchesScript(x, s, pack));
         if (!hit) {
-          // 没见过的新脚本首次入全局：开启+清单按钮显，QR 立刻找得到；见过又删的不加塞
+          // 没见过的新脚本（或未启用单点加回后）首次入全局：开启+清单按钮显；见过又删的不加塞
           if (isBrandNew(s.slug, states) && pack.codes[s.slug]) {
             additions.push({ type: 'script', enabled: true, name: s.name, id: 'neko-' + s.slug,
               content: pack.codes[s.slug], info: s.version || '',
@@ -723,7 +690,7 @@
         });
         const out = mapList(list); additions.forEach(a => { out.push(a); done.push(a.name + '（新脚本首次入全局）'); markSeen([a.id.replace(/^neko-/, '')]); }); return out;
       }, { type: 'global' });
-      console.log('[loader] 全局列表夺舍', done);
+      console.log('[loader] 全局列表最小写', done);
       return done;
     } catch (e) { console.warn('[loader] sync global fail', e); return []; }
   }
@@ -768,7 +735,7 @@
         if (st && st.present && !st.enabled && running) { disposeScript(x.slug); toast(x.name + ' 已关闭，悬浮窗已摘', 'success'); }
         else if (st && st.enabled && !running) needMount = true;
       }
-      if (needMount) { try { const pack = await fetchAll(); runPack(pack); } catch (err) { console.warn('[loader] toggle mount fail', err); } }
+      if (needMount) { try { const pack = await fetchAll(); runPack(pack); syncGlobalEntries(pack); suppressOldEntries(pack); } catch (err) { console.warn('[loader] toggle mount fail', err); } }
     }, 400);
   }, true);
   let currentPack = null;
@@ -787,18 +754,18 @@
     if (hasRun) teardown();
     hasRun = true;
     currentPack = pack;
-    intercepting = true;
+    collectingButtons = true;
     const results = [];
     for (const s of pack.manifest.scripts) {
       if (offSlugs.has(s.slug)) { results.push(s.name + (gStates?.get(s.slug)?.present ? ' 全局列表已关，跳过' : ' 全局列表没有（已删），不拉不跑')); continue; }
       try { (0, eval)(pack.codes[s.slug]); results.push(s.name + ' ' + s.version + ' OK'); }
       catch (e) { console.error('[loader]', s.slug, e); results.push(s.name + ' ' + s.version + ' 失败:' + (e && e.message)); }
     }
-    // 子脚本异步登记按钮/定时器的一小段时间仍算子脚本资源，延迟关拦截
+    // 子脚本异步登记按钮的一小段时间仍算收集窗口，延迟关闭
     const gen = ++runGen;
-    setTimeout(() => { if (gen === runGen) { intercepting = false; registerButtons(); } }, 1500);
+    setTimeout(() => { if (gen === runGen) { collectingButtons = false; registerButtons(); } }, 1500);
     registerButtons(); removeQrButton();
-    syncGlobalEntries(pack); suppressOldEntries(pack); [4000,10000].forEach(ms=>setTimeout(() => { syncGlobalEntries(pack); suppressOldEntries(pack); }, ms)); // API 晚就绪延迟补夺舍+同名去重（已同步则不写）
+    // v1.9.2：runPack 只执行（主 realm eval 一条），不写全局列表；最小写只在手动更新链路里做一次。
     applyFloatMode();
     host.__nekoLoader = { version: LOADER_VER, source: loadSource, manifest: pack.manifest, results, disposeScript, setScriptEnabled, applyFloatMode };
     return results;
@@ -970,7 +937,7 @@
           + '<div class="kv-row"><span class="kv-label">仓库版本</span><span class="kv-val">' + esc(currentPack ? currentPack.manifest.updated : '未加载清单') + '</span></div>'
           + '<div class="kv-row"><span class="kv-label">最近更新</span><span class="kv-val">' + esc(recentText) + '</span></div>'
           + '<div class="hint">来源：' + esc(loadSource || '未加载') + '。更新在这里拉，不用扩展页单个更新、不用刷网页。</div>'
-          + (updateAvailable ? '<div class="hint" id="neko-loader-update-banner">● 有新版清单 ' + esc(updateAvailable) + '，后台自动更新中</div>' : '')
+          + (updateAvailable ? '<div class="hint" id="neko-loader-update-banner">● 有新版清单 ' + esc(updateAvailable) + '，点「立即更新」拉取生效</div>' : '')
           + '<div class="hint" id="neko-loader-last-result">' + esc(lastResultText()) + '</div>'
           + '<div class="hint" id="neko-loader-self-status"></div>'
           + '<div class="nl-status" id="neko-loader-status"></div>'
@@ -995,7 +962,7 @@
           (unusedScripts.length ? '<div class="list">' + unusedScripts.map(x => scriptRow(x, true)).join('') + '</div>'
             : '<div class="hint">' + (currentPack ? (gStates ? '没有未启用的脚本。' : '全局脚本状态还没就绪，稍后重开面板看。') : '还没加载清单。') + '</div>')
           + '<div class="hint">关掉/删掉的不自动拉回；想用哪个点它旁边的「加回」，只加回那一个。</div>')
-      + (suppressedList().length ? card('旧条目', '<div class="hint">已自动禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="btn-row"><button id="neko-loader-restore-old" class="btn">恢复旧条目</button></div>') : '')
+      + (suppressedList().length ? card('旧条目', '<div class="hint">已禁用同名旧条目 ' + suppressedList().length + ' 个（防回退双跑）：' + esc(suppressedList().map(x => x.name).join('、')) + '</div><div class="btn-row"><button id="neko-loader-restore-old" class="btn">恢复旧条目</button></div>') : '')
       + '</section></div></div>';
     drawerBox.appendChild(wrap);
     wrap.querySelectorAll('.card-header').forEach(h => h.onclick = () => h.closest('.card').classList.toggle('collapsed'));
@@ -1022,6 +989,8 @@
         const pack = await fetchAll();
         loadSource = '仓库最新';
         runPack(pack);
+        // 手动更新单向最小写一次：认哈希换已有条目/新脚本与加回首次入全局/同名副本去重，变更才写
+        syncGlobalEntries(pack);
         suppressOldEntries(pack);
         recordResult(true, pack.manifest.scripts.length + ' 个脚本，已立即生效', pack.manifest.updated);
         status.textContent = '已更新清单 ' + pack.manifest.updated + '（' + pack.manifest.scripts.length + ' 个脚本），已立即生效不用刷新';
@@ -1044,7 +1013,7 @@
       const on = btn.dataset.on === '1';
       btn.disabled = true; btn.textContent = on ? '开启中…' : '关闭中…';
       setScriptEnabled(btn.dataset.toggleSlug, on);
-      if (on) { try { const pack = await fetchAll(); runPack(pack); } catch (e) { status.textContent = '开启拉取失败：' + e.message; } }
+      if (on) { try { const pack = await fetchAll(); runPack(pack); syncGlobalEntries(pack); suppressOldEntries(pack); } catch (e) { status.textContent = '开启拉取失败：' + e.message; } }
       toast(on ? '已开启并挂载' : '已关闭，悬浮窗已摘', 'success');
       setTimeout(() => { if (doc.body.contains(wrap)) openPanel(); }, 400);
     });
@@ -1052,7 +1021,7 @@
     const restoreBtn = wrap.querySelector('#neko-loader-restore-old');
     if (restoreBtn) restoreBtn.onclick = () => { const n = restoreOldEntries(); status.textContent = n ? ('已恢复 ' + n + ' 个旧条目，刷新后按旧条目运行') : '没有可恢复的旧条目'; };
     wrap.querySelectorAll('button[data-script-btn]').forEach(btn => btn.onclick = () => { (buttonHandlers[btn.dataset.scriptBtn]||[]).forEach(fn=>{try{fn()}catch(e){console.error('[loader] button',e)}}); });
-    // 加载器自更新：开面板自动查版，有新版按钮变 NEW；点下原地变身不刷新。
+    // 加载器自更新：开面板查一次版，有新版按钮变 NEW；点下原地变身不刷新。
     const selfBtn = wrap.querySelector('#neko-loader-self-update');
     const selfStatus = wrap.querySelector('#neko-loader-self-status');
     let pendingSelfVersion = '';
@@ -1076,6 +1045,23 @@
       }
     };
     showSelfCheck().catch(() => {});
+    // v1.9.2 面板打开查一次（只提示不自动生效）：用户主动打开才查，60 秒节流防重渲染连查；
+    // 脚本清单只比版本，有新版提示点「立即更新」；加载器自保（缓存+壳）也收进这里，不再启动自动跑。
+    if (expand !== false) {
+      ensureSelfPersistence();
+      const nowMs = Date.now();
+      if (cfg.token && nowMs - (openPanel._lastScriptCheckAt || 0) > 60000) {
+        openPanel._lastScriptCheckAt = nowMs;
+        fetchRepoFile('manifest.json').then(text => {
+          const m = JSON.parse(text);
+          if (!doc.body.contains(wrap) || !isCurrent()) return;
+          if (m && m.updated && currentPack && m.updated !== currentPack.manifest.updated) {
+            updateAvailable = m.updated;
+            status.textContent = '有新版清单 ' + m.updated + '（当前 ' + currentPack.manifest.updated + '），点「立即更新」拉取生效';
+          }
+        }).catch(() => {});
+      }
+    }
     selfBtn.onclick = async () => {
       if (selfBtn.disabled) return;
       selfBtn.disabled = true;
@@ -1168,74 +1154,33 @@
       box.appendChild(d);
       openPanel(false); // 展开页直渲抽屉内，像酒馆助手，不另弹面板
     };
-    whenAppReady(() => { mountSettings();
-      let tries = 0; const iv = setInterval(() => { // 扩展抽屉晚挂时重试，挂上即停非常驻
-        if (doc.getElementById('neko-loader-settings') || ++tries > 20) { clearInterval(iv); return; }
-        mountSettings();
-      }, 3000); });
-  } catch (e) {}
-  // ---- 启动 ----
-  registerButtons(); // 先把 QR「热更新」挂上，不等拉取（拉取慢/挂时也能点开填 token）
-  // v1.3：首开零拉取只跑缓存不卡输入；宿主稳定后空闲后台自动查新，面板不开也更新。
-  let autoChecking = false;
-  let lastAutoCheckAt = 0;
-  async function autoCheck(reason) {
-    if (!isCurrent() || autoChecking) return;
-    if (!cfg.token && !store.getItem('neko_loader_mock_base')) {
-      recordResult('notoken', '未填 token，后台查新跳过（点热更新填一次）', currentPack?.manifest?.updated || '');
-      return;
-    }
-    autoChecking = true;
-    lastAutoCheckAt = Date.now();
-    try {
-      const pack = await fetchChanged();
-      if (lastFetchInfo.checkedOnly && currentPack && currentPack.manifest.updated === pack.manifest.updated) {
-        suppressOldEntries(pack);
-        recordResult(true, '后台查新：已是最新', pack.manifest.updated);
-      } else {
-        loadSource = '后台自动更新（' + reason + '）';
-        runPack(pack);
-        const suppressed = suppressOldEntries(pack);
-        recordResult(true, '后台自动更新 ' + (lastFetchInfo.changed.length ? lastFetchInfo.changed.join('、') : '清单') + (suppressed.length ? '；已禁用旧条目 ' + suppressed.join('、') : ''), pack.manifest.updated);
+    whenAppReady(() => {
+      mountSettings();
+      if (!doc.getElementById('neko-loader-settings') && doc.body) {
+        // 扩展抽屉晚挂：事件驱动等它出现（scope 登记、流式静默），挂上即断开，无轮询
+        const ob = loaderScope.watch(doc.body, { childList: true, subtree: true }, () => {
+          if (doc.querySelector('#extensions_settings2, #extensions_settings')) { try { ob.disconnect(); } catch (e) {} mountSettings(); }
+        }, { pauseOnStream: true });
       }
-    } catch (e) {
-      // 失败保缓存静默：只记面板，不弹 toast 打扰高强度使用
-      recordResult(false, '后台查新失败：' + e.message + '（缓存照常运行）', currentPack?.manifest?.updated || '');
-    } finally { autoChecking = false; }
-  }
-  function scheduleAutoCheck(reason, delayMs) {
-    const run = () => { if (!appReady) { whenAppReady(() => setTimeout(run, delayMs)); return; } dropFontSubset(); autoCheck(reason); };
-    try { const c = stCtx();
-      if (c && c.eventSource && c.eventTypes && !host.__nekoAppReady) {
-        let fired = false; const go = () => { if (!fired) { fired = true; host.__nekoAppReady = true; setTimeout(run, delayMs); } };
-        c.eventSource.once(c.eventTypes.APP_READY, go); setTimeout(go, 20000); return;
-      } } catch (e) {}
-    if (typeof host.requestIdleCallback === 'function') {
-      setTimeout(() => host.requestIdleCallback(run, { timeout: 8000 }), delayMs);
-    } else setTimeout(run, delayMs + 3000);
-  }
+    });
+  } catch (e) {}
+  // ---- 启动（v1.9.2 默认休眠）----
+  registerButtons(); // 先把入口挂上，不等拉取（拉取慢/挂时也能点开填 token）
+  // 首开零拉取只跑缓存；无后台查新（启动/切前台/联网恢复触发全删），
+  // 面板打开查一次只提示，手动「立即更新」才拉取生效、才写全局列表。
   (async () => {
-    for (let i = 0; i < 12 && !mergeServerCfg(); i++) await new Promise(r => setTimeout(r, 250));
+    mergeServerCfg();
     const cache = readCache();
     if (cache) {
-      loadSource = '本地缓存（首开零拉取，后台自动查新）';
+      loadSource = '本地缓存（首开零拉取，面板打开查新提示）';
       const r = runPack(cache);
       console.log('[loader]', r);
-      scheduleAutoCheck('启动空闲', 6000);
-      setTimeout(() => suppressOldEntries(cache), 4000);
     } else {
-      loadSource = '未加载（后台自动拉取中，不用开面板）';
+      loadSource = '未加载（开面板点「立即更新」拉取）';
       registerButtons();
-      scheduleAutoCheck('首装无缓存', 3000);
     }
-    // 切回前台且距上次查新超 30 分钟才再查；断网恢复补查一次。非常驻轮询。
-    loaderScope.on(doc, 'visibilitychange', () => {
-      if (!doc.hidden && Date.now() - lastAutoCheckAt > 30 * 60 * 1000) scheduleAutoCheck('切回前台', 2000);
-    });
-    loaderScope.on(host, 'online', () => scheduleAutoCheck('网络恢复', 2000));
+    whenAppReady(() => mergeServerCfg()); // 服务器配置晚就绪时补合并一次（事件驱动，非轮询）
   })();
-  host.__nekoLoaderAutoCheck = autoCheck;
   host.__nekoLoaderOpenPanel = () => { if (isCurrent()) openPanel(); };
-  whenAppReady(() => setTimeout(ensureSelfPersistence, 8000));
   setTimeout(() => { if (isCurrent() && doc.getElementById('neko-loader-panel')) openPanel(false); }, 2500); // 壳接管后旧面板 DOM 重渲为新版
 })();
