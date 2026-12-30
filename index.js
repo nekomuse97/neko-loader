@@ -16,8 +16,8 @@
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = 'v1.9.6';
-  const LOADER_SEMVER = '1.9.6';
+  const LOADER_VER = 'v1.9.7';
+  const LOADER_SEMVER = '1.9.7';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -189,10 +189,7 @@
       + 'body.neko-secondary-open .neko-unified-entry,'
       + 'body.neko-secondary-open #neko-edge-toggle,'
       + 'body.neko-secondary-open #neko-lag-mini,'
-      + 'body.neko-secondary-open #neko-del-guard-banner,'
-      + 'body.neko-secondary-open #pvp_countdown_badge,body.neko-secondary-open #pvp_balance_bar,'
-      + 'body.neko-secondary-open #neko-music-dock,body.neko-secondary-open .neko-unified-entry,'
-      + 'body.neko-secondary-open #neko-edge-toggle,body.neko-secondary-open #neko-lag-mini'
+      + 'body.neko-secondary-open #neko-del-guard-banner'
       + '{display:none!important}';
     if (!ws.isConnected) (doc.head || doc.documentElement).appendChild(ws);
     function ctx() { try { return host.SillyTavern && host.SillyTavern.getContext ? host.SillyTavern.getContext() : null; } catch (e) { return null; } }

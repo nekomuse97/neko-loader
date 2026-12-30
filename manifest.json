@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "nekomuse97",
-  "version": "1.9.6",
+  "version": "1.9.7",
   "homePage": "https://github.com/nekomuse97/neko-loader",
   "description": "neko 脚本/插件加载器：糖果色文件夹面板、未启用单点加回、原地更新不刷新、只更新开启在用、默认休眠手动拉取、关脚本 dispose 摘 DOM 样式归 0、token 服务器同步。"
 }
