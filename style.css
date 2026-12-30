@@ -463,3 +463,23 @@
 
 /* v1.8.5 字体继承修正（sir 定）：糖果色不用汇文，面板字体 inherit 酒馆宿主（--mainFontFamily 兜底防守卫强制父级），不加载汇文字体子集；字号三档标题15/正文13/小字11、行高1.5、间距4倍数、按钮高32起。FA 图标例外。 */
 #neko-loader-panel{font-family:var(--mainFontFamily,inherit)!important;font-size:13px;line-height:1.5}#neko-loader-panel *,#neko-loader-toast,#neko-loader-toast *,#neko-loader-settings,#neko-loader-settings *{font-family:inherit!important}#neko-loader-panel .fa,#neko-loader-panel [class*="fa-"],#neko-loader-settings .fa,#neko-loader-settings [class*="fa-"]{font-family:"Font Awesome 6 Free","Font Awesome 6 Brands","FontAwesome"!important}#neko-loader-panel .tab{padding:8px 12px;font-size:13px;line-height:1.5;min-height:32px}#neko-loader-panel .tab:not(.active){padding-bottom:8px}#neko-loader-panel .tab.active{padding-bottom:12px}#neko-loader-panel .folder-body{padding:12px;gap:12px}#neko-loader-panel .topbar{padding:0 0 4px}#neko-loader-panel .brand{font-size:15px;line-height:1.5}#neko-loader-panel .badge{padding:4px 8px;font-size:11px;line-height:1.5}#neko-loader-panel .card-header{padding:8px 12px;font-size:15px;line-height:1.5;min-height:32px}#neko-loader-panel .arrow{font-size:11px}#neko-loader-panel .card-content{padding:12px;gap:8px}#neko-loader-panel .kv-row{font-size:13px;line-height:1.5}#neko-loader-panel .hint{font-size:11px;line-height:1.5}#neko-loader-panel .btn{font-size:13px;line-height:1.5;padding:4px 12px;min-height:32px}#neko-loader-panel .input{font-size:13px;line-height:1.5;padding:4px 12px;min-height:32px}#neko-loader-panel .list{gap:8px}#neko-loader-panel .list-item{padding:8px 12px;font-size:13px;line-height:1.5}#neko-loader-panel .nl-state{font-size:11px}#neko-loader-panel .nl-status{font-size:11px;line-height:1.5}#neko-loader-panel .neko-loader-plugin{padding:8px 12px;font-size:13px;line-height:1.5}
+
+/* v1.8.6 视觉控件小修：点按区统一36起、按压/键盘焦点/禁用反馈、窄屏防溢出；配色、凹角连体、逻辑不动 */
+#neko-loader-panel .tab,#neko-loader-panel .btn,#neko-loader-panel .card-header,#neko-loader-panel .input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#neko-loader-panel .tab,#neko-loader-panel .btn,#neko-loader-panel .input,#neko-loader-panel .card-header{min-height:36px}
+#neko-loader-panel .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#neko-loader-panel .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+#neko-loader-panel .tab:active,#neko-loader-panel .card-header:active{box-shadow:inset 0 0 0 999px rgba(43,35,38,.08)}
+#neko-loader-panel .tab:focus-visible,#neko-loader-panel .btn:focus-visible,#neko-loader-panel .card-header:focus-visible,#neko-loader-panel .input:focus-visible{outline:2px solid var(--border);outline-offset:2px}
+#neko-loader-panel .card-header:focus-visible{outline-offset:-2px}
+#neko-loader-panel .topbar{flex-wrap:wrap}
+#neko-loader-panel .brand{min-width:0;overflow-wrap:anywhere}
+#neko-loader-panel .badge{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#neko-loader-panel .card-title{overflow-wrap:anywhere}
+#neko-loader-panel .kv-val{min-width:0}
+#neko-loader-panel .list-right{max-width:100%}
+#neko-loader-panel .list-item .btn,#neko-loader-panel .neko-loader-plugin .btn{flex:0 0 auto;white-space:nowrap}
+#neko-loader-toast-queue .neko-loader-toast-item{min-height:44px}
+#neko-loader-toast-queue .neko-loader-toast-item:active{opacity:.92}
+@media (max-width:420px){#neko-loader-panel .tab{padding-left:8px;padding-right:8px}#neko-loader-panel .btn-row .btn{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){#neko-loader-panel .tab,#neko-loader-panel .arrow{transition:none}#neko-loader-panel .btn:active{transform:none}}
