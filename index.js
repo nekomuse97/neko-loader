@@ -16,8 +16,8 @@
 // v1.1：面板/提示强制横排（防窄屏挤成竖排对联）；字号跟随酒馆 --mainFontSize；状态点改纯字符 ● 不用 emoji；自更新分支改 master（原 main 拉不到）。
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
-  const LOADER_VER = 'Ver1230_1';
-  const LOADER_SEMVER = '1.9.2';
+  const LOADER_VER = 'v1.9.3';
+  const LOADER_SEMVER = '1.9.3';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -255,9 +255,9 @@
       const fail = type === 'error';
       el.title = '点击关闭';
       el.setAttribute('role', 'button');
-      el.style.cssText = 'pointer-events:auto;width:100%;padding:10px 14px;border-radius:4px;box-sizing:border-box;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);border:1px solid ' + (fail ? '#e05252' : 'hsl(from var(--SmartThemeQuoteColor,#e18a24) h 50% 68%)') + ';box-shadow:0 0 6px rgba(0,0,0,.45);line-height:1.5;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none';
+      el.style.cssText = 'pointer-events:auto;width:100%;padding:10px 14px;border-radius:12px;box-sizing:border-box;background:' + (fail ? '#ffc2c2' : '#ffd6e0') + ';color:#2b2326;border:2px solid #2b2326;box-shadow:none;line-height:1.5;font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none';
       const text = doc.createElement('span');
-      text.textContent = '热更新加载器 ' + LOADER_VER + '：' + msg;
+      text.textContent = '热更新加载器 v' + LOADER_SEMVER + '：' + msg;
       el.appendChild(text);
       const x = doc.createElement('span');
       x.textContent = ' ×'; x.setAttribute('aria-hidden', 'true');
@@ -876,7 +876,7 @@
         const r = await fetchTimeout('/api/extensions/update', { method: 'POST', headers, body: JSON.stringify(body) }, 60000);
         if (r.ok) {
           const j = await r.json().catch(() => ({}));
-          return '已落盘' + (j.shortCommitHash ? ' ' + j.shortCommitHash : '');
+          return '已落盘';
         }
         lastStatus = 'HTTP ' + r.status;
       }
