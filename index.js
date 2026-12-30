@@ -17,7 +17,7 @@
 // v1.2：首开零拉取（只跑本地缓存，点「立即更新」才拉 GitHub）；面板非全屏可拖可调、右上角 −×、点外部必关、关闭不用汉字；字体名补全 HuiWenMingChao 等写法（仍只是指定字体名，设备/主题没加载汇文明朝体时回退酒馆字体，不冒充已内置）。
 (() => {
   const LOADER_VER = 'Ver1229_3';
-  const LOADER_SEMVER = '1.9.0';
+  const LOADER_SEMVER = '1.9.1';
   const cmpVer = (a, b) => {
     const pa = String(a || '0').split('.').map(x => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map(x => parseInt(x, 10) || 0);
@@ -218,7 +218,7 @@
   // v1.8.5 sir 定：糖果色不用汇文，面板字体继承酒馆宿主 font-family（inherit），
   // 不再加载汇文字体子集；旧版挂的字体 link 顺手摘掉，fonts/ 文件留仓不加载。
   function dropFontSubset() {
-    try { const o = doc.getElementById('neko-loader-font'); if (o) o.remove(); } catch (e) {}
+    try { ['neko-loader-font','neko-font-guard-v2','neko-font-guard-v3','neko-font-guard-v4'].forEach(id=>doc.getElementById(id)?.remove()); } catch (e) {} /* 字体守卫已砍，只清残留 */
   }
   function ensureStyle() {
     const st = doc.getElementById('neko-loader-style') || doc.createElement('style');
